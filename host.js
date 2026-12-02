@@ -458,7 +458,7 @@
   }
   /* 遊戲自己的設定（例如終極密碼的「猜中的人輸／贏」）：老師端設定，單人練習由學生自己選 */
   function gopts(T) {
-    var o = { _x: SOLO ? {} : (S.gx && S.gx.cfg) || {}, _solo: SOLO, _bots: T ? T.seats.map(BG.isBot) : [] }; (GAME.opts || []).forEach(function (d) { o[d.k] = (T && T.opts && T.opts[d.k] != null) ? T.opts[d.k] : (S.gopts && S.gopts[d.k] != null ? S.gopts[d.k] : d.list[0][0]); });
+    var o = { _x: SOLO ? {} : (S.gx && S.gx.cfg) || {}, _solo: SOLO, _bots: T ? T.seats.map(BG.isBot) : [] }; (GAME.opts || []).forEach(function (d) { o[d.k] = (T && T.opts && T.opts[d.k] != null) ? T.opts[d.k] : (S.gopts && S.gopts[d.k] != null ? S.gopts[d.k] : (SOLO && d.soloList ? d.soloList : d.list)[0][0]); });
     return o;
   }
   function newRound(T, rotate) {

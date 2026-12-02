@@ -298,9 +298,9 @@
         [['vslow', '🐌 最慢'], ['slow', '🐢 慢'], ['normal', '普通'], ['fast', '🐇 快'], ['vfast', '⚡ 最快']].forEach(function (o) { sr.appendChild(btn('btn small' + ((waiting.speed || 'normal') === o[0] ? ' on' : ''), o[1], function () { waiting.speed = o[0]; render(); })); });
         bc.appendChild(sr);
         (GAME && GAME.opts || []).forEach(function (d) {
-          waiting.opts = waiting.opts || {}; if (waiting.opts[d.k] == null) waiting.opts[d.k] = d.list[0][0];
+          var dl = d.soloList || d.list; waiting.opts = waiting.opts || {}; if (waiting.opts[d.k] == null) waiting.opts[d.k] = dl[0][0];
           var orow = el('div', 'row c'); orow.appendChild(el('span', '', d.label));
-          d.list.forEach(function (o) { orow.appendChild(btn('btn small' + (waiting.opts[d.k] === o[0] ? ' on' : ''), o[1], function () { waiting.opts[d.k] = o[0]; render(); })); });
+          dl.forEach(function (o) { orow.appendChild(btn('btn small' + (waiting.opts[d.k] === o[0] ? ' on' : ''), o[1], function () { waiting.opts[d.k] = o[0]; render(); })); });
           bc.appendChild(orow);
         });
       }

@@ -64,6 +64,7 @@
     if (now < g.openAt) return 'cover';
     return 'guess';
   }
+  function timeUp(g, now) { return !!g.gt && !g.res && g.flip != null && phase(g, now) === 'guess' && now >= g.openAt + g.gt + 400; }
   /* 開始新的一回合：從 t0 開始先記憶，再蓋起來翻一張 */
   function begin(g, t0, extra) {
     g.wrong = []; g.memAt = t0 + g.memMs + (extra || 0);
@@ -101,6 +102,7 @@
       { k: 'start', label: '一開始桌上幾張牌：', list: [['3', '3 張'], ['4', '4 張'], ['5', '5 張（原版）']], note: '每找對一次，桌上就多一張，越來越難' },
       { k: 'hand', label: '每人手牌幾張：', list: [['4', '4 張'], ['3', '3 張'], ['5', '5 張'], ['6', '6 張']], note: '先把手牌出完的人贏；圖卡包張數不夠時會自動減少' },
       { k: 'mem', label: '記憶時間（每回合先看多久）：', list: [['m', '10 秒'], ['s', '6 秒'], ['l', '16 秒'], ['x', '25 秒']] },
+      { k: 'gt', label: '搶答時間（時間到沒人找到就公布答案）：', list: [['15', '15 秒'], ['10', '10 秒'], ['20', '20 秒'], ['0', '不限時']], soloList: [['5', '5 秒'], ['6', '6 秒'], ['7', '7 秒'], ['8', '8 秒'], ['9', '9 秒'], ['10', '10 秒']], note: '時間到還沒有人找到：公布答案，沒有人出牌，直接下一回合' },
       { k: 'mode', label: '誰來翻牌：', list: [['sys', '🤖 系統翻（每個人都能猜）'], ['turn', '🙋 學生輪流翻（翻的人不能猜）']] },
       { k: 'txt', label: '牌上的文字：', list: [['1', '圖＋語詞'], ['0', '只有圖'], ['2', '圖＋語詞＋注音']], note: '正反兩面的語詞一樣，不會洩漏答案' }
     ],
@@ -117,7 +119,7 @@
       var want = Math.max(3, Math.min(6, +o.hand || 4)), H = Math.max(1, Math.min(want, Math.floor((N - start - 1) / n) + 1));
       var deck = shuffle(P.cards.map(function (_, i) { return i; }));
       var g = { pk: P.id, np: n, H: H, hand: [], deck: deck, table: [], cm: P.cards.map(function (c) { return { w: c.w || '', zy: c.zy || '', ta: c.ta || '', tb: c.tb || '' }; }),
-        mode: o.mode === 'turn' ? 'turn' : 'sys', memMs: MEM[o.mem] || MEM.m, txt: o.txt == null ? '1' : String(o.txt),
+        mode: o.mode === 'turn' ? 'turn' : 'sys', memMs: MEM[o.mem] || MEM.m, gt: (o.gt == null ? (o._solo ? 5 : 15) : Math.max(0, Math.min(60, +o.gt || 0))) * 1000, txt: o.txt == null ? '1' : String(o.txt),
         wrong: [], out: [], flipper: -1, flip: null, showUntil: 0, memAt: 0, openAt: 0, rd: 1, cnt: 0, last: null, newI: -1, res: null };
       for (var s = 0; s < n; s++) g.hand.push(H);
       g.table = deck.splice(0, start).map(function (c) { return { c: c, s: rint(2) }; });
@@ -133,12 +135,14 @@
     view: function (g, seat) {
       var now = Date.now(), ph = phase(g, now), post = ph === 'guess';
       return { pk: g.pk, ph: ph, mode: g.mode, txt: g.txt, np: g.np, H: g.H, rd: g.rd, cnt: g.cnt,
-        t: { show: Math.max(0, g.showUntil - now), mem: Math.max(0, g.memAt - now), cover: g.flip != null ? Math.max(0, g.openAt - now) : 0 },
+        t: { show: Math.max(0, g.showUntil - now), mem: Math.max(0, g.memAt - now), cover: g.flip != null ? Math.max(0, g.openAt - now) : 0, guess: g.gt && g.flip != null ? Math.max(0, g.openAt + g.gt - now) : -1 },
         fd: g.flip != null, flipper: g.flipper, wrong: g.wrong, out: g.out, hand: g.hand, counts: g.hand, left: g.deck.length, newI: g.newI, last: g.last, turn: -1,
         table: g.table.map(function (x, i) { var m = g.cm[x.c] || {}; return { c: x.c, s: post && i === g.flip ? 1 - x.s : x.s, w: m.w, zy: m.zy }; }) };
     },
     act: function (g, seat, d, notify) {
-      if (g.res || g.out.indexOf(seat) >= 0) return false;
+      if (g.res) return false;
+      if (timeUp(g, Date.now())) { resolve(g, -1, Date.now()); return true; }   // 搶答時間到：沒有人找到
+      if (g.out.indexOf(seat) >= 0) return false;
       if (d.t === 'resign') { notify(seat, '你已經認輸，可以繼續觀看'); knock(g, seat, 'resign'); return true; }
       if (d.t === 'sync') return false;   // 只是要最新畫面（老師端會回傳目前狀態）
       var now = Date.now(), ph = phase(g, now);
@@ -166,7 +170,9 @@
       if (g.mode === 'turn' && seat === g.flipper) return Math.max(0, g.memAt - now) + 1500 + Math.random() * 1500;
       var base = [9000, 6500, 4500, 2800][Math.max(0, Math.min(3, (lv || 1) - 1))] + Math.random() * 2500;
       var open = g.flip != null ? g.openAt : g.memAt + 6000;
-      return Math.max(0, open - now) + base + g.table.length * 250;
+      var w = base + g.table.length * 250;
+      if (g.gt) w = Math.min(w, g.gt * ([.8, .65, .5, .35][Math.max(0, Math.min(3, (lv || 1) - 1))] + Math.random() * .35));
+      return Math.max(0, open - now) + w;
     },
     hintDesc: '提示會把「被翻面的那張」和另外一兩張牌一起亮黃框，答案就在裡面，範圍變小，再自己比一比。',
     tipDesc: '發呆時提醒你「一張一張看：顏色、大小、位置、方向、表情，哪一張和剛才不一樣」。',
@@ -211,7 +217,7 @@
   mod.onUpdate = function (prev, tb, fx) {
     var v = tb.view, now = Date.now();
     if (L.round !== tb.round) { L.round = tb.round; L.lastN = 0; L.sent = -1; }
-    L.rt = now; L.showEnd = now + v.t.show; L.memEnd = now + v.t.mem; L.openEnd = now + v.t.cover;
+    L.rt = now; L.showEnd = now + v.t.show; L.memEnd = now + v.t.mem; L.openEnd = now + v.t.cover; L.guessEnd = v.t.guess >= 0 ? now + v.t.guess : 0;
     if (v.last && v.last.n !== L.lastN) {
       if (prev && prev.round === tb.round) {
         if (v.last.w === tb.seat) { fx.snd('pop'); fx.toast('答對了！你放了一張牌到桌上 🎉'); }
@@ -267,6 +273,10 @@
     else if (amFlip) { st.className = 'fs-status'; st.textContent = '這回合是你翻的牌，看看誰找得到！'; }
     else if (wrong) { st.className = 'fs-status bad'; st.textContent = '❌ 這回合猜錯了，先休息，看別人找。'; }
     else { st.className = 'fs-status go'; st.textContent = '🔍 哪一張牌被翻面了？找到就點它！（只能猜一次）'; }
+    if (ph === 'guess' && L.guessEnd) {
+      if (now < L.guessEnd) { st.textContent += '　⏱ 剩 ' + secs(L.guessEnd) + ' 秒'; later(ctx, Math.min(1000, L.guessEnd - now)); }
+      else { st.textContent += '　⏱ 時間到！'; if (now - L.syncAt > 1200) { L.syncAt = now; ctx.send('sync', {}); } later(ctx, 700); }
+    }
     wrap.appendChild(st);
 
     var hidden = (ph === 'cover' || ph === 'wait' || (ph === 'pick' && !amFlip));
@@ -308,7 +318,7 @@
       { h: '計分方式', html: '<table class="g-tbl"><tr><th>結果</th><th>得分</th></tr><tr><td>🏆 手牌最先出完</td><td>3 分</td></tr><tr><td>🤝 老師判和</td><td>1 分</td></tr><tr><td>💪 其他</td><td>0 分</td></tr></table><p>分數會自動加進老師大螢幕上的積分榜（和電腦玩的不列入總分）。</p>' }
     ],
     teacher: [
-      { h: '主持流程', html: '<ol><li>在首頁點「大家來找碴」開房間，投影 QR code。</li><li>在 QR code 上方選好：<b>一開始桌上幾張牌</b>（預設 3 張）、<b>每人手牌幾張</b>（預設 4 張）、<b>記憶時間</b>、<b>誰來翻牌</b>、<b>牌上的文字</b>，以及要用哪一個<b>圖卡包</b>。</li><li>學生掃碼輸入學號後分桌（每桌 2～6 人）。</li><li>每回合流程：記憶 ➜ 畫面蓋住、翻一張 ➜ 搶答 ➜ 公布答案（停頓秒數用左邊「訊息停頓」調整）➜ 找對的人放一張牌 ➜ 下一回合。</li><li>老師端每一桌會用<b>紅框</b>標出這回合被翻的牌，方便巡堂時提示。</li></ol><p><b>每人手牌幾張</b>可以在 QR code 上方選（3～6 張，預設 4 張）。圖卡包張數不夠時會自動減少：12 張的圖卡包，2 人一桌可以每人 4～5 張，3～4 人一桌只能每人 3 張；想讓 4 人每人 4 張要 16 張以上，6 人每人 4 張要 22 張以上。</p>' },
+      { h: '主持流程', html: '<ol><li>在首頁點「大家來找碴」開房間，投影 QR code。</li><li>在 QR code 上方選好：<b>一開始桌上幾張牌</b>（預設 3 張）、<b>每人手牌幾張</b>（預設 4 張）、<b>記憶時間</b>、<b>搶答時間</b>（預設 15 秒，時間到沒人找到就公布答案、沒有人出牌）、<b>誰來翻牌</b>、<b>牌上的文字</b>，以及要用哪一個<b>圖卡包</b>。</li><li>學生掃碼輸入學號後分桌（每桌 2～6 人）。</li><li>每回合流程：記憶 ➜ 畫面蓋住、翻一張 ➜ 搶答 ➜ 公布答案（停頓秒數用左邊「訊息停頓」調整）➜ 找對的人放一張牌 ➜ 下一回合。</li><li>老師端每一桌會用<b>紅框</b>標出這回合被翻的牌，方便巡堂時提示。</li></ol><p><b>每人手牌幾張</b>可以在 QR code 上方選（3～6 張，預設 4 張）。圖卡包張數不夠時會自動減少：12 張的圖卡包，2 人一桌可以每人 4～5 張，3～4 人一桌只能每人 3 張；想讓 4 人每人 4 張要 16 張以上，6 人每人 4 張要 22 張以上。</p>' },
       { h: '教學重點', html: '<ul><li><b>視覺記憶與專注</b>：要先有系統地看過每一張牌，才找得出變化。</li><li><b>口語表達</b>：公布答案時畫面會寫出「站著 ➜ 躺著睡覺」，可以請找到的學生用完整句子說一次：「小狗本來站著，後來躺著睡覺。」</li><li><b>語詞與概念</b>：圖卡包可以換成課本語詞、相反詞、情緒、方位（上面／旁邊）等概念。</li><li><b>誰來翻牌</b>選「學生輪流翻」時，翻牌的學生要想「翻哪一張最難被發現」，是另一種思考練習。</li><li>牌上文字可切換：只有圖、圖＋語詞、圖＋語詞＋注音。</li></ul>' },
       { h: '換圖卡包', html: '<ol><li>在老師端的「🖼️ 圖卡包」按<b>「🤖 給 AI 的提示詞」</b>，複製後貼給會生圖的 AI，再告訴它這次要的語詞或概念。</li><li>AI 會幫每個語詞生<b>一張左右兩格的圖</b>（左格＝正面、右格＝反面），檔名就是語詞，例如「小狗.png」。</li><li>按<b>「➕ 匯入圖卡包」</b>，一次選取全部圖片（可以連 AI 給的「圖卡清單.txt」一起選），取個名字就能用。工具會自動把每張圖切成正反兩面。</li><li>圖卡包存在這台電腦的瀏覽器裡；按「⬇️ 下載圖卡包檔」可以存成一個檔案，帶到別台電腦再匯入。</li></ol><p>學生的裝置會在遊戲開始時自動向老師的電腦要圖片，不需要另外設定。</p>' },
       { h: '電腦對手', html: '<table class="g-tbl"><tr><th>強度</th><th>電腦的表現</th></tr><tr><td>🐣 入門</td><td>約 10 秒才猜，一半機會猜錯</td></tr><tr><td>🙂 簡單</td><td>約 7 秒，偶爾猜錯</td></tr><tr><td>🤔 普通</td><td>約 5 秒，很少猜錯</td></tr><tr><td>🔥 困難</td><td>約 3 秒，幾乎不會錯</td></tr></table><p>左側「電腦出牌速度」也會影響電腦的反應時間。</p>' }
