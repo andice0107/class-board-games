@@ -23,10 +23,9 @@
 .fs-grid.can .fs-card:active { transform: translateY(3px); box-shadow: 0 1px 0 #d18b00; }
 .fs-card.sel { border-color: #1d7dd8 !important; box-shadow: 0 0 0 5px rgba(29, 125, 216, .35) !important; }
 .fs-card.flipped { border-color: #e63946; box-shadow: 0 0 0 6px rgba(230, 57, 70, .3); animation: fs-flip .7s ease; }
-.fs-card.new { border-color: #2a9d5c; box-shadow: 0 0 0 6px rgba(42, 157, 92, .28); animation: fs-pop .5s ease; }
+.fs-card.new { border-color: #2a9d5c; box-shadow: 0 0 0 6px rgba(42, 157, 92, .28); }
 .fs-card.hint-hl { border-color: #ffd400 !important; box-shadow: 0 0 0 7px rgba(255, 212, 0, .55) !important; }
 @keyframes fs-flip { 0% { transform: rotateY(90deg); } 100% { transform: rotateY(0); } }
-@keyframes fs-pop { 0% { transform: scale(.4); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
 .fs-face { position: relative; display: block; width: 100%; aspect-ratio: 1 / 1; background: #fff; overflow: hidden; }
 .fs-img { width: 100%; height: 100%; object-fit: contain; display: block; pointer-events: none; user-select: none; }
 .fs-emo { position: absolute; inset: 0; font-size: calc(var(--cs) * .6); line-height: 1; }
