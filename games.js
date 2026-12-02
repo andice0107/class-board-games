@@ -1,6 +1,6 @@
 /* 遊戲清單：每個遊戲是 games/<id>/ 裡獨立的模組，用 BG.register 加進來 */
 window.BG = window.BG || {};
-BG.VER = '202611261122';
+BG.VER = '202612020233';
 BG.games = BG.games || {};
 BG.register = function (id, mod) { mod.id = id; BG.games[id] = mod; };
 BG.catalog = [
@@ -32,6 +32,7 @@ BG.catalog = [
   { id: 'zhuyin-bingo', cat: '語文', files: ['games/bingo/bingo.css', 'games/bingo/game.js', 'games/bingo/guide.js'], title: '注音賓果', icon: 'ㄅ', color: '#c2410c', players: '2–6 人', desc: '賓果盤上是聲符、介音、韻符，輪流喊符號、找到圈起來，先連成指定條數的線就贏（3×3～6×6）', ready: true },
   { id: 'mudpig', cat: '牌類', files: ['games/mudpig/mudpig.css', 'games/mudpig/game.js'], title: '泥巴豬農場', icon: '🐷', color: '#8d6e63', players: '2–6 人', desc: '讓自己的小豬全部滾進泥巴！蓋豬舍防下雨，用農夫和閃電搗蛋。可選選美版、豪華版（蝴蝶結、反擊牌）', ready: true },
   { id: 'feather-race', cat: '益智', files: ['games/feather/feather.css', 'games/feather/game.js'], title: '就我的毛最多', icon: '🐔', color: '#f08a24', players: '2–6 人', desc: '靠記憶翻對雞窩牌，往前跳、超越別的雞，把羽毛一根根拔過來！', ready: true },
+  { id: 'flipspot', cat: '益智', files: ['games/flipspot/flipspot.css', 'games/flipspot/packs.js', 'games/flipspot/game.js'], title: '大家來找碴', icon: '🔍', color: '#3b82c4', players: '2–6 人', desc: '記住桌上的牌，閉眼後有一張被翻面，搶著找出是哪一張！找對就出一張牌，桌面越來越多。圖卡可以換成自己的語詞', ready: true },
   { id: 'guess', cat: '益智', files: ['games/guess/guess.css', 'games/guess/game.js'], title: '終極密碼', icon: '?', color: '#0f766e', players: '2–6 人', desc: '猜 1～100 之間的祕密數字，範圍越縮越小，猜中的人爆炸（也可以設成猜中的人贏）', ready: true },
   { id: 'dice-bluff', cat: '益智', files: ['games/dice/dice.css', 'games/dice/game.js'], title: '骰子吹牛', icon: '🎲', color: '#b45309', players: '2–6 人', desc: '每人 5 顆骰子，喊「全桌至少幾個幾」，不相信就開！1 點萬用、可以喊齋', ready: true },
   { id: 'angel', cat: '社會技巧/溝通訓練', files: ['games/angel/angel.css', 'games/angel/game.js'], title: '天使與惡魔', icon: '😇', color: '#7c4dff', players: '3–6 人', desc: '社會技巧卡牌：用天使的話讓圖像心情變好、惡魔的話讓心情變差，誰的圖像是誰都保密', ready: true },

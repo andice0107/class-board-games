@@ -135,6 +135,7 @@
     var T = tblOf(p), seat = T ? T.seats.indexOf(p.pid) : -1;
     if (d.t === 'ping') { if (d.v !== p.ver) send(p); else if ((S.cast ? S.cast.seq : -1) !== (d.cs == null ? -1 : d.cs)) net.send({ t: 'cast', to: p.pid, c: S.cast || null }); return; }
     if (d.t === 'scr') { wFrame(p, d); return; }
+    if (d.t === 'asset') { if (GAME.asset) net.send({ t: 'asset', to: p.pid, k: d.k, d: GAME.asset(d.k) }); return; }   // 學生端要圖片（老師自己匯入的圖卡包）
     if (d.t === 'bot') { if (!T && (SOLO || S.allowBot === true)) { botTable(p, d.level, d.n, SOLO ? d.opts : null); var NT = tblOf(p); if (NT && SOLO && SPEEDS[d.speed]) NT.speed = d.speed; } return; }
     if (!T) return;
     // 個人練習：玩家自己按「暫停／繼續」
