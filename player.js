@@ -86,6 +86,7 @@
     } else if (d.t === 'gone') hello();
     else if (d.t === 'emo') { bubble(d.from, EMO[d.i] || ''); snd.play('pop'); }
     else if (d.t === 'note') toast(d.text);
+    else if (d.t === 'asset') { if (GAME && GAME.onAsset) { try { GAME.onAsset(d.k, d.d); } catch (e) {} } if (joined && S && S.tb) render(); }
     else if (d.t === 'rej') { if (GAME && GAME.onReject) { try { GAME.onReject(d); } catch (e) {} } if (joined && S) render(); }
   }
 
