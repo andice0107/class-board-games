@@ -42,7 +42,18 @@
   /* 學生端收到的圖（老師自己匯入的圖卡包，圖片存在老師的電腦，學生端要用的時候才向老師端要） */
   var IMG = {}, ASKED = {};
   function need(k, ctx) { if (IMG[k] || !ctx) return; var now = Date.now(); if (ASKED[k] && now - ASKED[k] < 4000) return; ASKED[k] = now; ctx.send('asset', { k: k }); }
+  /* 兩面的圖都先載好：打開牌的那一刻，被翻的那張才不會比別張晚出現而露餡 */
+  var PRE = {};
+  function pre(u) { if (!u || PRE[u]) return; var im = new Image(); PRE[u] = { im: im, ok: false }; im.onload = im.onerror = function () { PRE[u].ok = true; }; im.src = u; if (im.decode) im.decode().catch(function () {}); }
+  function srcOf(pk, c, s) {
+    var P = SITE[pk]; if (P) { var cd = P.cards[c]; return cd ? P.base + cd[s ? 'b' : 'a'] : ''; }
+    if (pk === 'demo') return '';
+    var loc = packs()[pk]; if (loc && loc.cards[c]) return loc.cards[c][s ? 'b' : 'a'];
+    return IMG[pk + '|' + c + '|' + (s ? 1 : 0)] || '';
+  }
+  function allReady(v) { return v.table.every(function (x) { var u = srcOf(v.pk, x.c, x.s); return !u || (PRE[u] && PRE[u].ok); }); }
   function faceHTML(pk, c, s, ctx) {
+    var u0 = srcOf(pk, c, 0), u1 = srcOf(pk, c, 1); pre(u0); pre(u1);
     var P = SITE[pk] || (pk === 'demo' ? DEMO : null);
     if (P) { var cd = P.cards[c]; if (!cd) return ''; if (P === DEMO) return '<span class="fs-emo">' + cd[s ? 'b' : 'a'] + '</span>'; return '<img class="fs-img" alt="" draggable="false" src="' + P.base + cd[s ? 'b' : 'a'] + '">'; }
     var loc = packs()[pk]; if (loc && loc.cards[c]) return '<img class="fs-img" alt="" draggable="false" src="' + loc.cards[c][s ? 'b' : 'a'] + '">';
@@ -64,6 +75,7 @@
     if (now < g.openAt) return 'cover';
     return 'guess';
   }
+  function clk(g) { return g._pz || Date.now(); }   // 暫停時時間停在按下暫停的那一刻
   function timeUp(g, now) { return !!g.gt && !g.res && g.flip != null && phase(g, now) === 'guess' && now >= g.openAt + g.gt + 400; }
   /* 開始新的一回合：從 t0 開始先記憶，再蓋起來翻一張 */
   function begin(g, t0, extra) {
@@ -133,7 +145,7 @@
     forfeit: function (g, seat) { knock(g, seat, 'left'); },
     teacherDraw: function (g) { g.res = { w: -1, why: 'teacher' }; },
     view: function (g, seat) {
-      var now = Date.now(), ph = phase(g, now), post = ph === 'guess';
+      var now = clk(g), ph = phase(g, now), post = ph === 'guess';
       return { pk: g.pk, ph: ph, mode: g.mode, txt: g.txt, np: g.np, H: g.H, rd: g.rd, cnt: g.cnt,
         t: { show: Math.max(0, g.showUntil - now), mem: Math.max(0, g.memAt - now), cover: g.flip != null ? Math.max(0, g.openAt - now) : 0, guess: g.gt && g.flip != null ? Math.max(0, g.openAt + g.gt - now) : -1 },
         fd: g.flip != null, flipper: g.flipper, wrong: g.wrong, out: g.out, hand: g.hand, counts: g.hand, left: g.deck.length, newI: g.newI, last: g.last, turn: -1,
@@ -177,26 +189,26 @@
     hintDesc: '提示會把「被翻面的那張」和另外一兩張牌一起亮黃框，答案就在裡面，範圍變小，再自己比一比。',
     tipDesc: '發呆時提醒你「一張一張看：顏色、大小、位置、方向、表情，哪一張和剛才不一樣」。',
     hint: function (g, seat) {
-      if (g.res || phase(g, Date.now()) !== 'guess' || seat === g.flipper || g.wrong.indexOf(seat) >= 0 || g.out.indexOf(seat) >= 0) return null;
+      if (g.res || phase(g, clk(g)) !== 'guess' || seat === g.flipper || g.wrong.indexOf(seat) >= 0 || g.out.indexOf(seat) >= 0) return null;
       var n = g.table.length, k = n <= 3 ? 2 : 3, ids = [g.flip], j = (g.flip * 7 + g.rd * 3) % n;
       while (ids.length < Math.min(k, n)) { if (ids.indexOf(j) < 0) ids.push(j); j = (j + 1) % n; }
       return { msg: '被翻面的牌，就在亮黃框的這 ' + ids.length + ' 張裡面，仔細比一比！', hl: ids.map(function (x) { return 'c' + x; }) };
     },
     nudge: function (g, seat) {
-      if (g.res || phase(g, Date.now()) !== 'guess' || seat === g.flipper || g.wrong.indexOf(seat) >= 0) return null;
+      if (g.res || phase(g, clk(g)) !== 'guess' || seat === g.flipper || g.wrong.indexOf(seat) >= 0) return null;
       return '想不起來嗎？一張一張看：顏色、大小、位置、方向、表情，哪一張和剛才不一樣？';
     },
     asset: function (k) { var p = String(k).split('|'), P = packs()[p[0]], c = P && P.cards[+p[1]]; return c ? c[p[2] === '1' ? 'b' : 'a'] : null; },
     onAsset: function (k, d) { if (d) IMG[k] = d; },
     hostView: function (g) {
-      var now = Date.now(), ph = phase(g, now), h = '<div class="fs-host"><div class="fs-hostrow">';
+      var now = clk(g), ph = phase(g, now), h = '<div class="fs-host"><div class="fs-hostrow">';
       g.table.forEach(function (x, i) { h += '<span class="fs-mini' + (i === g.flip && ph !== 'show' ? ' ans' : '') + '">' + faceHTML(g.pk, x.c, x.s) + '</span>'; });
       h += '</div><div class="fs-hostseats">';
       for (var s = 0; s < g.np; s++) h += '<span class="' + (g.out.indexOf(s) >= 0 ? 'out' : '') + '"><i style="background:' + SEATC[s] + '"></i>' + (g.out.indexOf(s) >= 0 ? '認輸' : '剩 ' + g.hand[s] + ' 張') + (g.wrong.indexOf(s) >= 0 ? ' ❌' : '') + (s === g.flipper ? ' 🙋' : '') + '</span>';
       return h + '</div></div>';
     },
     hostStatus: function (g) {
-      var ph = phase(g, Date.now()), m = g.flip != null ? g.cm[g.table[g.flip].c] : null;
+      var ph = phase(g, clk(g)), m = g.flip != null ? g.cm[g.table[g.flip].c] : null;
       return { t: '第 ' + g.rd + ' 回合・桌上 ' + g.table.length + ' 張' + (m && ph !== 'show' ? '・這回合翻的是第 ' + (g.flip + 1) + ' 張' + (m.w ? '「' + m.w + '」' : '') + '（紅框）' : ''), c: '' };
     }
   };
@@ -204,7 +216,7 @@
   /* ---------- 學生端 ---------- */
   var L = { rt: 0, cnt: -1, showEnd: 0, memEnd: 0, openEnd: 0, lastN: 0, sent: -1, syncAt: 0, timer: null, round: -1 };
   function short(tb, i) { var s = tb.seats[i]; return s.bot ? '電腦 ' + (i + 1) : s.name.replace(/（.*）/, ''); }
-  function later(ctx, ms) { clearTimeout(L.timer); L.timer = setTimeout(function () { ctx.rerender(); }, Math.max(60, ms + 40)); }
+  function later(ctx, ms) { clearTimeout(L.timer); if (L.pz) return; L.timer = setTimeout(function () { ctx.rerender(); }, Math.max(60, ms + 40)); }
   function lph(v, now) {
     if (v.ph === 'end') return 'end';
     if (now < L.showEnd) return 'show';
@@ -246,7 +258,9 @@
     grid.style.setProperty('--cs', s2 + 'px'); grid.style.gridTemplateColumns = 'repeat(' + best.c + ', ' + s2 + 'px)'; grid.style.minHeight = H + 'px';
   }
   mod.render = function (box, ctx) {
-    var tb = ctx.tb, v = tb.view, seat = tb.seat, now = Date.now(), ph = tb.res ? 'end' : lph(v, now);
+    var tb = ctx.tb, v = tb.view, seat = tb.seat; L.pz = !!tb.paused && !tb.res; if (L.pz) clearTimeout(L.timer);
+    var now = L.pz ? L.rt : Date.now(), ph = tb.res ? 'end' : lph(v, now);
+    if (ph === 'guess') { if (L.gRd !== v.rd) { L.gRd = v.rd; L.gAt = Date.now(); } if (!L.pz && !allReady(v) && Date.now() - L.gAt < 2500) { ph = 'cover'; L.openEnd = now + 120; } }   // 圖還沒載好就先不打開
     var out = v.out.indexOf(seat) >= 0, wrong = v.wrong.indexOf(seat) >= 0, amFlip = v.flipper === seat, canGuess = ph === 'guess' && seat >= 0 && !out && !wrong && !amFlip;
     v.table.forEach(function (x) { if (!SITE[v.pk] && v.pk !== 'demo' && !packs()[v.pk]) { need(v.pk + '|' + x.c + '|0', ctx); need(v.pk + '|' + x.c + '|1', ctx); } });
     var wrap = el('div', 'fs-table');
@@ -268,14 +282,14 @@
       later(ctx, Math.min(1000, L.showEnd - now));
     } else if (ph === 'mem') { st.className = 'fs-status mem'; st.textContent = '👀 把每一張牌的樣子記起來！還有 ' + secs(L.memEnd) + ' 秒' + (v.mode === 'turn' ? (amFlip ? '（等一下換你翻牌）' : '（等一下 ' + short(tb, v.flipper) + ' 會翻一張）') : ''); later(ctx, Math.min(1000, L.memEnd - now)); }
     else if (ph === 'pick') { st.className = 'fs-status go'; st.textContent = amFlip ? '🙋 大家都閉上眼睛了，點一張牌把它翻面！' : '🙈 閉上眼睛！' + short(tb, v.flipper) + ' 正在偷偷翻一張牌…'; }
-    else if (ph === 'cover' || ph === 'wait') { st.className = 'fs-status cover'; st.textContent = '🙈 閉上眼睛！有一張牌被翻面了…'; if (ph === 'cover') later(ctx, L.openEnd - now); else { if (now - L.syncAt > 1200) { L.syncAt = now; ctx.send('sync', {}); } later(ctx, 700); } }
+    else if (ph === 'cover' || ph === 'wait') { st.className = 'fs-status cover'; st.textContent = '🙈 閉上眼睛！有一張牌被翻面了…'; if (ph === 'cover') later(ctx, L.openEnd - now); else { if (!L.pz && now - L.syncAt > 1200) { L.syncAt = now; ctx.send('sync', {}); } later(ctx, 700); } }
     else if (out) st.textContent = '你已經認輸，正在觀看';
     else if (amFlip) { st.className = 'fs-status'; st.textContent = '這回合是你翻的牌，看看誰找得到！'; }
     else if (wrong) { st.className = 'fs-status bad'; st.textContent = '❌ 這回合猜錯了，先休息，看別人找。'; }
     else { st.className = 'fs-status go'; st.textContent = '🔍 哪一張牌被翻面了？找到就點它！（只能猜一次）'; }
     if (ph === 'guess' && L.guessEnd) {
       if (now < L.guessEnd) { st.textContent += '　⏱ 剩 ' + secs(L.guessEnd) + ' 秒'; later(ctx, Math.min(1000, L.guessEnd - now)); }
-      else { st.textContent += '　⏱ 時間到！'; if (now - L.syncAt > 1200) { L.syncAt = now; ctx.send('sync', {}); } later(ctx, 700); }
+      else { st.textContent += '　⏱ 時間到！'; if (!L.pz && now - L.syncAt > 1200) { L.syncAt = now; ctx.send('sync', {}); } later(ctx, 700); }
     }
     wrap.appendChild(st);
 
