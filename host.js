@@ -350,10 +350,11 @@
     if (T.again) T.again[seat] = false;
     T.seats.forEach(function (id) { if (id !== p.pid && S.players[id]) say(S.players[id], dname(p).replace(/（\d{4}）/, '') + ' 加入了，換掉' + pub(old).name.replace('・暫代', '')); });
   }
-  function pause(T) { if (!T.pz) T.pz = Date.now(); clearTimeout(botTimers[T.id]); delete botTimers[T.id]; touch(T); }
+  function pause(T) { if (!T.pz) T.pz = Date.now(); if (T.g) T.g._pz = T.pz; clearTimeout(botTimers[T.id]); delete botTimers[T.id]; touch(T); }
   function resume(T) {
     if (!T.pz) return; var d = Date.now() - T.pz; T.pz = null;
     Object.keys(T.tm || {}).forEach(function (s) { var e = T.tm[s]; if (e.dl) e.dl += d; if (e.at) e.at += d; });
+    if (T.g) delete T.g._pz;
     if (T.g && GAME.onResume) { try { GAME.onResume(T.g, d); } catch (x) {} }
   }
   function joinDecide(T, how) {
