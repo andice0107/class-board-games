@@ -262,3 +262,15 @@
 .ad-mode { margin: 6px auto; padding: 8px 14px; border-radius: 14px; font-weight: 800; font-size: 15px; text-align: center; max-width: 760px; }
 .ad-mode.comp { background: #fff3e0; color: #8a3b00; border: 2px solid #ffb74d; }
 .ad-mode.coop { background: #e8f5e9; color: #1b5e20; border: 2px solid #81c784; }
+
+/* iPad（Safari）橫放時圖像卡被拉長、蓋住「按住看我的圖像」和下面按鈕的修正（2026-12-17）：
+   1) 桌面每一區都不准被壓扁（Safari 的 flex 欄位會把格子區壓小，後面的東西就疊上去）
+   2) 圖像卡只包住自己的內容，不往下拉長
+   3) 圖像用固定寬高，不靠 aspect-ratio＋百分比（舊版 Safari 算錯高度）
+   4) 自己的手牌區和按鈕一定在最上層，點得到 */
+.ad-table > * { flex-shrink: 0; }
+.ad-faces { align-items: start; grid-auto-rows: min-content; }
+.ad-faces > .ad-face { min-width: 0; height: auto; align-self: start; overflow: hidden; }
+.ad-pic { width: 82px; height: 82px; max-width: 100%; }
+.ad-pic svg { width: 82px; height: 82px; max-width: 100%; }
+.ad-me, .ad-tools { position: relative; z-index: 2; }

@@ -351,7 +351,7 @@
     return shuffle(deck);
   }
   var mod = {
-    seats: 4, seatOptions: [3, 4, 5, 6], seatDefault: 4, botSeats: [2, 5], botDelay: 2200, ver: 31, oneTable: true,
+    seats: 4, seatOptions: [3, 4, 5, 6], seatDefault: 4, botSeats: [2, 5], botDelay: 2200, ver: 32, oneTable: true,
     reasons: REASONS, holdLeft: holdLeft, onResume: function (g, d) { if (g.hold) g.hold += d; },
     opts: [
       { k: 'mode', label: '玩法：', list: [['comp', '🏆 比賽（自己的實際得分最高的人贏）'], ['coop', '🤝 合作（大家都在 0 以上才過關）']] },
