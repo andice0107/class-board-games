@@ -274,3 +274,38 @@
 .ad-pic { width: 82px; height: 82px; max-width: 100%; }
 .ad-pic svg { width: 82px; height: 82px; max-width: 100%; }
 .ad-me, .ad-tools { position: relative; z-index: 2; }
+
+/* 情境泡泡（2026-12-17） */
+.ad-bub { position: relative; display: flex; align-items: flex-start; gap: 4px; text-align: left; background: #fff; border: 2px solid #d9d2ee; border-radius: 12px; padding: 5px 7px; margin-bottom: 9px; min-height: 3.9em; font-size: 14px; line-height: 1.35; font-weight: 700; color: #2b2340; box-shadow: 0 2px 0 #0001; }
+.ad-bub::after { content: ''; position: absolute; left: 50%; bottom: -8px; margin-left: -7px; border: 7px solid transparent; border-top-color: inherit; border-bottom: 0; }
+.ad-bub-e { flex: none; font-size: 18px; line-height: 1.2; }
+.ad-bub.e0 { border-color: #90caf9; background: #f1f8ff; } .ad-bub.e1 { border-color: #ef9a9a; background: #fff3f3; }
+.ad-bub.e2 { border-color: #ffd54f; background: #fffbe8; } .ad-bub.e3 { border-color: #a5d6a7; background: #f2fbf2; } .ad-bub.e4 { border-color: #ce93d8; background: #fbf2fd; }
+.ad-face.fitp { box-shadow: 0 0 0 4px #66bb6a, 0 0 16px #a5d6a7; }
+.ad-card.fit { box-shadow: 0 0 0 3px #66bb6a, 0 0 14px #a5d6a7; }
+.ad-card.fit::after { content: '✨ 適合回應'; position: absolute; top: -9px; right: 6px; font-size: 11px; font-weight: 800; background: #66bb6a; color: #fff; border-radius: 999px; padding: 1px 7px; }
+.ad-say-sit, .ad-ovsit { font-size: 15px; font-weight: 700; color: #4a3d7a; background: #ffffffc0; border: 2px dashed #b39ddb; border-radius: 10px; padding: 4px 9px; margin: 2px 0 4px; }
+.ad-ovsit { font-size: 18px; margin: 6px 0; }
+.ad-deb-n { font-size: 14px; color: #555; margin: 2px 0 6px; }
+.ad-deb-talk { display: flex; flex-direction: column; gap: 5px; max-height: 320px; overflow: auto; margin-bottom: 10px; }
+.ad-talk { display: flex; flex-wrap: wrap; gap: 4px 10px; font-size: 15px; border-radius: 10px; padding: 5px 9px; background: #fff8e1; }
+.ad-talk.d { background: #ede7f6; } .ad-talk .q { color: #555; } .ad-talk .r { font-weight: 800; }
+.ad-fit { background: #43a047 !important; color: #fff !important; }
+@media (max-width: 420px) {
+  .ad-faces.n4, .ad-faces.n5, .ad-faces.n6 { grid-template-columns: repeat(3, 1fr); }
+  .ad-bub { font-size: 12px; min-height: 4.2em; padding: 4px 5px; } .ad-bub-e { font-size: 15px; }
+}
+/* 有情境泡泡之後畫面變高：頭像和手牌稍微緊湊一點，iPad 橫放也能一次看到泡泡和手牌 */
+.ad-faces .ad-pic { width: 64px; height: 64px; } .ad-faces .ad-pic svg { width: 64px; height: 64px; }
+.ad-faces .ad-acc { font-size: 20px; }
+.ad-mode { margin: 2px auto; padding: 5px 12px; font-size: 14px; }
+.ad-hand .ad-card { min-height: 104px; }
+.ad-say-hd { flex-wrap: wrap; }
+.ad-bub { min-height: 3em; }
+@media (min-width: 900px) and (max-height: 830px) {
+  .ad-table { gap: 6px; padding-top: 6px; }
+  .ad-status { padding: 4px 10px; }
+  .ad-say { padding: 4px 12px 6px; } .ad-say-t { font-size: 20px; margin: 2px 0 0; }
+  .ad-hand .ad-card { min-height: 92px; }
+  .ad-me { padding: 6px; gap: 6px; } .ad-peek { padding: 4px 10px; }
+}

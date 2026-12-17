@@ -186,7 +186,7 @@
   var HELP = { 3: 3, 6: 2, 9: 3, 11: 2 };     // 直接加分的天神牌：天神祝福、守護天使、公平之光、冷靜時間
   var JUDGE = { 7: 1, 8: 1, 10: 1 };           // 要有表現、由天神評 0～5 分：轉念牌、道歉修復、換位思考
   var NEEDP = { 3: 1, 6: 1, 8: 1, 10: 1 };     // 老師用天神牌時要選圖像的
-  function scOf(g, s) { g.sc = g.sc || []; return g.sc[s] = g.sc[s] || { a: 0, g: 0, j: 0, ev: 0, st: 0, t: 0 }; }
+  function scOf(g, s) { g.sc = g.sc || []; return g.sc[s] = g.sc[s] || { a: 0, g: 0, j: 0, ev: 0, st: 0, t: 0, f: 0 }; }
   function addPts(g, s, key, n, notify, why) {
     if (!n || s < 0) return;
     if (g._half) { n = n / 2; why = (why || '') + '・天神給一半'; }
@@ -230,6 +230,92 @@
     if (noD) { if ((g.nd[s] || 0) >= 2) { var ks = []; h.forEach(function (x, i) { if (C(x).k !== 'g') ks.push(i); }); if (!ks.length) ks = h.map(function (x, i) { return i; }); var k2 = pick(ks); g.disc.push(h[k2]); h[k2] = takeKind(g, 'd', DEVIL); g.nd[s] = 0; g.cnt++; } else g.nd[s] = (g.nd[s] || 0) + 1; }
     else g.nd[s] = 0;
   }
+  /* ---------- 情境泡泡：每個頭像都有一句「正在說的話」，出牌的人挑一個頭像，用手上的牌回應他 ----------
+     200 則（10 種生活場景 × 20），每種場景依序：難過、生氣、開心分享、拜託、尷尬 各 4 則 */
+  var EMO = [['sad', '😢', '難過'], ['mad', '😠', '生氣'], ['joy', '😄', '開心'], ['ask', '🙏', '拜託'], ['oops', '😳', '尷尬']];
+  var SCENES = [
+    ['上課', ['我很認真寫了，可是作業還是被打了好多叉……', '老師叫我上台回答，我答錯了，大家都在笑。', '我的國語考卷只考了 60 分，回家不知道怎麼說。', '我舉手好久，老師都沒有叫到我。',
+      '我還沒寫完，旁邊的人就一直催我！', '有人在我的課本上亂畫！', '明明是他在講話，老師卻罵到我。', '我的橡皮擦借出去，還回來變成兩半了！',
+      '我今天的數學全部算對，老師給我蓋了好棒章！', '我的作文被老師貼在公布欄上耶！', '我終於會背九九乘法表了！', '你看，這是我自己做的勞作。',
+      '我忘記帶鉛筆盒了，可以借我一枝筆嗎？', '這題我聽不懂，你可以教我嗎？', '我昨天請假，可以借我看你的聯絡簿嗎？', '你可以小聲一點嗎？我想專心寫。',
+      '我不小心把你的水壺打翻了，桌子都濕了……', '我上課睡著了，被老師叫醒。', '我拿錯了，這本作業好像是你的。', '我上課肚子一直咕嚕咕嚕叫，好丟臉。']],
+    ['下課', ['下課我想加入你們玩，可是沒有人理我。', '我最喜歡的那張卡片不見了。', '我跑步跌倒，膝蓋好痛。', '我的好朋友今天都跟別人玩。',
+      '玩鬼抓人的時候，他一直耍賴不當鬼！', '我排了好久的盪鞦韆，有人插隊！', '我的球被別班的人拿走不還！', '他們說我玩得很爛，不給我玩了。',
+      '我剛剛在操場撿到一片超大的葉子！', '我學會翻單槓了！', '我們這隊躲避球贏了！', '我昨天去看電影，超好看的！',
+      '下課可以跟你一起玩嗎？', '可以陪我去保健室嗎？我有點不舒服。', '我們一起玩，可以讓我當一次鬼嗎？', '你可以幫我找掉在草地上的鑰匙圈嗎？',
+      '我不小心用球打到你，對不起……', '我跑太快，撞到你了。', '我以為你在叫我，結果你是叫別人。', '我剛剛說錯遊戲規則，害大家玩錯了。']],
+    ['午餐和打掃', ['今天的午餐都是我不喜歡吃的菜……', '我打掃很認真，可是衛生股長還是說不乾淨。', '我今天忘記帶餐具了。', '大家都找好位子一起吃飯，我不知道要坐哪裡。',
+      '他的掃地區域都沒掃，結果老師叫我重掃！', '我盛飯的時候，有人一直推我！', '我拖好的地，被人踩得都是腳印！', '明明輪到我當打菜長，他卻搶走了。',
+      '今天有我最愛的炸雞腿！', '我把黑板擦得超乾淨，老師有稱讚我！', '我今天把青菜全部吃完了！', '我會自己洗餐具了！',
+      '我的抹布不夠，可以分我一條嗎？', '可以幫我一起抬垃圾桶嗎？好重。', '我手受傷了，可以幫我打菜嗎？', '你可以教我怎麼把垃圾分類嗎？',
+      '我不小心把湯灑在你的衣服上……', '我打噴嚏，不小心噴到你的餐盤。', '我把垃圾丟錯桶，被糾正了。', '我掃地的時候，把你的書包碰倒了。']],
+    ['分組合作', ['分組的時候，沒有人要跟我一組。', '我提的點子，大家都說不好。', '我們這組的報告最後一名。', '我分到的工作最少，好像我不重要。',
+      '我一個人做完所有的事，其他人都在玩！', '他把我們這組的海報弄破了！', '我話還沒說完，他就打斷我！', '他報告的時候，把我的點子說成是他的！',
+      '我們這組想到一個超棒的點子！', '我負責畫的部分，大家都說很漂亮！', '我們這組得到第一名了！', '我第一次上台報告，沒有忘詞！',
+      '我可以負責畫圖嗎？我很喜歡畫。', '你可以幫我把剪刀遞過來嗎？', '我們意見不一樣，可以用投票決定嗎？', '我不太敢上台，可以陪我練習一次嗎？',
+      '我忘記帶我們這組要用的材料了……', '我不小心把膠水沾到你的作品上。', '我上台報告講到一半，忘記要說什麼了。', '我以為大家都同意，就自己先決定了。']],
+    ['體育課', ['接力賽我掉棒了，我們這隊輸了……', '我跑最後一名。', '選隊員的時候，我是最後一個被選的。', '我一直投不進球。',
+      '他犯規還說沒有！', '我明明有接到球，他說我出局！', '他們一直不傳球給我！', '比賽輸了，他就說都是我害的！',
+      '我跳繩可以連跳一百下了！', '我今天投進三顆球！', '我這次跑步比上次快好多！', '我學會游泳換氣了！',
+      '可以教我怎麼運球嗎？', '我鞋帶鬆了，可以等我一下嗎？', '我們可以一組練習傳球嗎？', '我有點累，可以讓我休息一下再上場嗎？',
+      '我不小心踩到你的腳了。', '做體操的時候，我一直做錯邊。', '我衝太快，自己在大家面前跌倒了。', '比賽的時候我太興奮，大叫一聲，大家都在看我。']],
+    ['家裡和家人', ['我養的小魚死掉了……', '我很想跟爸爸玩，可是他一直在加班。', '弟弟弄壞了我最喜歡的玩具。', '我考不好，被媽媽唸了一整個晚上。',
+      '弟弟一直跑來吵我寫功課！', '明明是妹妹先弄的，結果只罵我！', '我的零食被家人吃掉了，都沒有問我！', '我才玩一下電腦，就被說一直在玩！',
+      '我今天自己煎了一顆荷包蛋！', '我們家這個週末要去露營了！', '阿嬤說我長大了，會幫忙做家事了。', '我家的狗狗學會握手了！',
+      '我可以看完這集卡通再去睡覺嗎？', '這題功課好難，可以陪我一起想嗎？', '我可以邀請同學來家裡玩嗎？', '可以幫我簽聯絡簿嗎？我差點忘記了。',
+      '我不小心把媽媽最喜歡的杯子打破了……', '客人來家裡，我忘記打招呼了。', '我把聯絡簿忘在學校，不知道今天要寫什麼功課。', '我在親戚面前表演，結果忘記怎麼彈了。']],
+    ['才藝班和安親班', ['我練了好久的曲子，還是一直彈錯。', '安親班的作業寫到好晚，都沒有時間玩。', '大家都升級了，只有我還在同一級。', '我等爸媽來接我，等到最後一個。',
+      '有人偷看我的答案，還說是我抄他的！', '我畫好的圖，被人說畫得好醜！', '老師說全部的人都要留下來，可是我沒有吵！', '他一直把我的鉛筆拿去用，都不先問我！',
+      '我今天跆拳道升黃帶了！', '我的畫被選去參加比賽了！', '我今天的作業最早寫完！', '我學會一首新的鋼琴曲了！',
+      '我可以坐你旁邊嗎？', '可以借我看一下你的筆記嗎？我剛剛沒抄到。', '等一下休息時間，可以一起玩桌遊嗎？', '我第一天來，找不到教室，可以帶我去嗎？',
+      '我叫錯老師的名字了……', '我走錯教室，大家都看著我。', '我跳舞的時候，動作一直做反。', '我在安親班睡著，口水流到作業本上了。']],
+    ['商店和公共場所', ['我存了好久的錢，想買的東西已經賣完了。', '我在賣場跟家人走散了，好害怕。', '我的冰淇淋才吃一口就掉在地上了……', '公車開走了，我沒有趕上。',
+      '有人在排隊的時候插到我前面！', '在圖書館，有人一直大聲講話！', '有人撞到我，連一句對不起都沒說！', '我先拿到的玩具，被別的小朋友搶走了！',
+      '我自己去便利商店買東西，還會自己結帳！', '我在夜市套圈圈套中了！', '我在圖書館找到一本超好看的書！', '我第一次自己搭捷運！',
+      '請問廁所在哪裡？', '可以幫我按一下電梯嗎？我拿太多東西了。', '這個玩具放太高了，可以幫我拿下來嗎？', '不好意思，可以讓我先過去嗎？',
+      '我不小心把架子上的東西碰掉了……', '我以為那是我媽媽，結果拉錯人的衣服了。', '要結帳的時候，我才發現錢不夠。', '我在餐廳不小心把飲料打翻了。']],
+    ['跟朋友出去玩', ['說好一起出去玩，結果朋友臨時不能來。', '大家出去玩，都沒有找我。', '我生日派對邀請的人，好多都沒有來。', '我們吵架了，他說不要跟我當朋友了。',
+      '他說好要等我，結果自己先走了！', '借他的漫畫，還回來被弄髒了！', '玩遊戲的時候，他一直改規則讓自己贏！', '他把我的秘密告訴別人了！',
+      '我們在公園發現一隻好可愛的貓咪！', '我第一次去朋友家過夜！', '我們一起蓋了一座超大的沙堡！', '我收到朋友送我的生日禮物了！',
+      '這個週末可以一起去公園玩嗎？', '我騎腳踏車比較慢，可以等我一下嗎？', '可以借我玩一下你的新玩具嗎？', '我們可以輪流選要玩什麼嗎？',
+      '我忘記今天是你的生日了，對不起……', '到你家的時候，我忘記脫鞋就走進去了。', '我把你借我的東西弄丟了。', '我說的笑話，大家都沒有笑。']],
+    ['手機和網路', ['我傳訊息給你，你都已讀不回……', '群組裡大家聊得很開心，都沒有人回我。', '我玩遊戲一直輸，好想哭。', '我的遊戲帳號被盜了，東西都不見了。',
+      '有人在群組裡笑我！', '他把我的照片傳給別人，都沒有問我！', '打線上遊戲的時候，隊友一直罵我！', '說好一起玩，他卻一直掛機不動！',
+      '我的遊戲角色升到最高等了！', '我學會用電腦做簡報了！', '我拍了一張超好看的夕陽照片！', '你看這部影片，超好笑的！',
+      '可以加我進你們的群組嗎？', '你可以教我這一關怎麼過嗎？', '可以幫我跟大家說，我晚一點才上線嗎？', '可以不要把我們的聊天截圖給別人看嗎？',
+      '我傳錯群組了，大家都看到了……', '我不小心按到視訊，大家都看到我穿睡衣。', '我打錯一個字，意思完全變了。', '我以為在跟朋友聊天，結果傳給老師了。']]
+  ];
+  var SITS = []; SCENES.forEach(function (sc, si) { sc[1].forEach(function (t, k) { SITS.push({ t: t, e: Math.floor(k / 4), sc: si }); }); });
+  // 哪些天使牌的類別適合回應哪一種情緒（給「💡 提示適合的牌」、單人練習自動加分、電腦玩家用）
+  var FITC = [
+    ['關懷', '關注', '同理', '支持', '陪伴', '鼓勵', '體諒', '聆聽', '信任'],
+    ['同理', '聆聽', '體諒', '道歉', '尊重', '支持', '關懷'],
+    ['稱讚', '鼓勵', '分享', '聆聽', '感謝', '關注'],
+    ['幫助', '協助', '接納', '陪伴', '分享', '尊重', '信任'],
+    ['寬容', '體諒', '支持', '鼓勵', '幫助', '協助']
+  ];
+  var FITG = { 8: [1, 4], 10: [0, 1] };   // 道歉修復：生氣、尷尬；換位思考：難過、生氣
+  function fits(c, si) {
+    var s = SITS[si]; if (!c || !s) return false;
+    if (c.k === 'a') return FITC[s.e].indexOf(c.c) >= 0;
+    if (c.k === 'g' && FITG[c.g]) return FITG[c.g].indexOf(s.e) >= 0;
+    return false;
+  }
+  /* 幫圖像 i 換一個新的情境：同一場不重複、盡量避開前兩場用過的、依心情調整出現的機率 */
+  function newSit(g, i) {
+    var m = g.P[i] ? g.P[i].m : 0, used = {}, recent = {};
+    (g.su || []).forEach(function (x) { used[x] = 1; }); (g.bub || []).forEach(function (x) { used[x] = 1; }); (g.sr || []).forEach(function (x) { recent[x] = 1; });
+    var cand = [], k;
+    for (k = 0; k < SITS.length; k++) if (!used[k] && !recent[k]) cand.push(k);
+    if (cand.length < 10) for (k = 0; k < SITS.length; k++) if (!used[k] && recent[k]) cand.push(k);
+    if (!cand.length) for (k = 0; k < SITS.length; k++) if ((g.bub || []).indexOf(k) < 0) cand.push(k);
+    var wt = function (e) { return m <= -3 ? [3, 3, 0.5, 1, 1][e] : m >= 3 ? [0.5, 0.5, 3, 1.5, 1][e] : 1; };
+    var tot = 0; cand.forEach(function (x) { tot += wt(SITS[x].e); });
+    var r = Math.random() * tot, pickd = cand[cand.length - 1];
+    for (k = 0; k < cand.length; k++) { r -= wt(SITS[cand[k]].e); if (r <= 0) { pickd = cand[k]; break; } }
+    g.su = g.su || []; g.su.push(pickd);
+    return pickd;
+  }
   var REVOK = {};   // 只有天神按「通過」時才會帶這個（網路傳來的資料不可能等於它）
   function needRev(g, seat, c) { return g.cfg.rev !== 'off' && !g.solo && g.hum[seat] && (c.k === 'a' || c.k === 'd' || (c.k === 'g' && JUDGE[c.g] && !autoJudge(g, seat)) || (chalOn(g, 'turn') && canTurn(g, seat) && c.g !== 7)); }
   function sayCard(c) { return c.k === 'g' && !!JUDGE[c.g]; }   // 要自己說話、天神給 0～5 分的天神牌
@@ -259,6 +345,7 @@
       else g.res = { ws: ws, why: why };
     }
     var r = g.res;
+    rec(g, { seat: -1, k: 'sits', u: (g.su || []).slice() });
     a.forEach(function (s) { rec(g, { seat: s, k: 'end', mood: g.P[g.own[s]].m, stars: g.stars[s] || 0, win: r.ws ? r.ws.indexOf(s) >= 0 : r.w === s }); });
   }
   function checkEnd(g) {
@@ -351,7 +438,7 @@
     return shuffle(deck);
   }
   var mod = {
-    seats: 4, seatOptions: [3, 4, 5, 6], seatDefault: 4, botSeats: [2, 5], botDelay: 2200, ver: 32, oneTable: true,
+    seats: 4, seatOptions: [3, 4, 5, 6], seatDefault: 4, botSeats: [2, 5], botDelay: 2200, ver: 33, oneTable: true,
     reasons: REASONS, holdLeft: holdLeft, onResume: function (g, d) { if (g.hold) g.hold += d; },
     opts: [
       { k: 'mode', label: '玩法：', list: [['comp', '🏆 比賽（自己的實際得分最高的人贏）'], ['coop', '🤝 合作（大家都在 0 以上才過關）']] },
@@ -362,7 +449,7 @@
     seatColor: function (i) { return SEATC[i]; },
     init: function (n, o) {
       o = o || {}; n = Math.max(3, Math.min(6, n || 4));
-      var x = o._x || {}, cfg = { topic: x.topic || 'all', w: wFor(x, o.mode), custom: x.custom || [], off: x.off || [], qs: x.qs || [], godEvery: x.godEvery == null ? (o._solo ? 0 : 2) : +x.godEvery || 0, judge: o._solo ? 'auto' : 'teacher', timer: +x.timer || 0, show: x.show === 'self' || (x.show == null && o._solo) ? 'self' : 'end', rev: 'on' };   // 多人：凡是要念、要說的，一律天神審查
+      var x = o._x || {}, cfg = { topic: x.topic || 'all', w: wFor(x, o.mode), custom: x.custom || [], off: x.off || [], qs: x.qs || [], godEvery: x.godEvery == null ? (o._solo ? 0 : 2) : +x.godEvery || 0, judge: o._solo ? 'auto' : 'teacher', timer: +x.timer || 0, show: x.show === 'self' || (x.show == null && o._solo) ? 'self' : 'end', rev: 'on', hint: x.hint === 'on' ? 'on' : 'off' };   // 多人：凡是要念、要說的，一律天神審查
       var nf = n <= 4 ? n + 1 : n, faces = shuffle(FACES.map(function (f, i) { return i; })).slice(0, nf);
       var hum = []; for (var s = 0; s < n; s++) hum.push(o._bots ? !o._bots[s] : true);
       var g = { np: n, mode: o.mode === 'coop' ? 'coop' : 'comp', len: Math.max(3, Math.min(20, +o.len || 8)), cfg: cfg, cx: cfg.custom, hum: hum,
@@ -370,7 +457,9 @@
         own: shuffle(faces.map(function (f, i) { return i; })).slice(0, n),
         order: shuffle(alive({ np: n, out: [] })), pos: 0, dir: 1, deck: buildDeck(cfg), disc: [], hands: [], swap: [], out: [], stars: [],
         plays: 0, pc: [], sc: [], jq: [], jn: 0, pend: null, pn: 0, hg: [], wait: null, solo: !!o._solo, cnt: 0, log: null, logs: [], lastDevil: null, res: null, turnAt: Date.now(),
-        ev: null, evn: 0, used: [], paused: false, help: null, moodQ: 0, moodA: {}, chal: null, evq: [] };
+        ev: null, evn: 0, used: [], paused: false, help: null, moodQ: 0, moodA: {}, chal: null, evq: [],
+        sr: [].concat.apply([], (x.sr || []).filter(Array.isArray)), su: [], bub: [], rsk: '' };
+      g.P.forEach(function (pp, i) { g.bub[i] = newSit(g, i); });
       for (s = 0; s < n; s++) { g.hands.push([]); g.swap.push(false); g.stars.push(0); }
       for (var k = 0; k < HAND; k++) for (s = 0; s < n; s++) g.hands[s].push(draw(g));
       ensureTurn(g);
@@ -383,10 +472,10 @@
       addCustom(g.cx);
       return { np: g.np, mode: g.mode, len: g.len, cx: g.cx, P: g.P.map(function (p) { return { f: p.f, m: p.m, shield: p.shield, hitAt: p.hitAt, hist: g.res ? p.hist : null, rec: g.res ? p.rec : null, ga: p.ga, gd: p.gd }; }),
         mine: seat >= 0 ? g.own[seat] : -1, owners: g.res ? owners(g) : null, hand: seat >= 0 ? g.hands[seat] : null, swapped: seat >= 0 ? g.swap[seat] : true,
-        stars: g.res ? g.stars : null, sc: g.res ? g.sc : null, myScore: seat >= 0 && (g.res || g.cfg.show !== 'end') ? g.stars[seat] || 0 : null, wait: !!g.wait, solo: !!g.solo, pend: g.pend ? { id: g.pend.id, s: g.pend.s, c: g.pend.c, p: g.pend.p, redo: !!g.pend.redo } : null, rev: g.cfg.rev !== 'off' && !g.solo,
+        stars: g.res ? g.stars : null, sc: g.res ? g.sc : null, myScore: seat >= 0 && (g.res || g.cfg.show !== 'end') ? g.stars[seat] || 0 : null, wait: !!g.wait, solo: !!g.solo, pend: g.pend ? { id: g.pend.id, s: g.pend.s, c: g.pend.c, p: g.pend.p, redo: !!g.pend.redo, sit: g.pend.sit } : null, rev: g.cfg.rev !== 'off' && !g.solo,
         order: g.order, pos: g.pos, dir: g.dir, turn: turnSeat(g), plays: g.plays, limit: g.len * alive(g).length, len: g.len, myPlays: seat >= 0 ? (g.pc || [])[seat] || 0 : 0, deck: g.deck.length, lastDevil: g.lastDevil, log: g.log, logs: g.logs, out: g.out, cnt: g.cnt,
         hold: holdLeft(g), ev: g.ev, judge: g.cfg.judge, paused: g.paused, help: g.help != null, moodQ: g.moodQ, moodMine: seat >= 0 ? g.moodA[seat] : null,
-        chal: g.chal && g.plays < g.chal.until ? g.chal.k : null, timer: g.cfg.timer, left: g.cfg.timer && !blocked(g) ? Math.max(0, g.cfg.timer - (Date.now() - g.turnAt) / 1000) : null };
+        chal: g.chal && g.plays < g.chal.until ? g.chal.k : null, bub: g.bub, rs: g.rsk, hint: g.cfg.hint === 'on', timer: g.cfg.timer, left: g.cfg.timer && !blocked(g) ? Math.max(0, g.cfg.timer - (Date.now() - g.turnAt) / 1000) : null };
     },
     act: function (g, seat, d, notify) {
       if (g.res || g.out.indexOf(seat) >= 0) return false;
@@ -401,6 +490,10 @@
       if (blocked(g) || turnSeat(g) !== seat || d.n !== g.cnt) return false;
       if (holdLeft(g) > 150) return false;   // 天神牌特效還在播，全員暫停
       var h = g.hands[seat], i = d.i | 0, cid = h[i]; if (!cid) return false;
+      if (d.t === 'resit') {   // 每回合可以換掉一個頭像的情境一次（不算出牌）
+        var rp = +d.p, rk = g.plays + '-' + seat; if (!(rp >= 0 && rp < g.P.length) || rp === g.own[seat] || g.rsk === rk || !g.bub) return false;
+        g.bub[rp] = newSit(g, rp); g.rsk = rk; g.cnt++; pushLog(g, { k: 'resit', s: seat, p: rp }); return true;
+      }
       if (d.t === 'dump') {   // 手上的牌都不能用：換一張新的（不算出牌、不限次數）
         if (h.some(function (x) { return !!targets(g, seat, x); })) return false;
         g.disc.push(cid); h[i] = draw(g); g.cnt++;
@@ -413,7 +506,7 @@
       if (tg.s) { s2 = +d.s; if (tg.s.indexOf(s2) < 0) return false; }
       // 念完要天神審查：先記下來，天神按「通過」才真的出牌、加分
       if (d._ok !== REVOK && needRev(g, seat, c)) {
-        g.pend = { id: ++g.pn, s: seat, i: i, c: cid, p: p, to: s2, at: Date.now() };
+        g.pend = { id: ++g.pn, s: seat, i: i, c: cid, p: p, to: s2, at: Date.now(), sit: p != null && g.bub ? g.bub[p] : null };
         g.pn = g.pend.id; g.cnt++; return true;
       }
       var lg = { k: c.k, c: cid, s: seat, p: p, d: 0 }, jump = false;
@@ -435,6 +528,11 @@
         if (g._jpts != null) { var jp = Math.max(0, Math.min(5, g._jpts | 0)); rec(g, { seat: seat, k: 'judge', c: cid, pts: jp }); if (jp) addPts(g, seat, 'j', jp, notify, '天神評分：' + c.n); else if (g.cfg.show !== 'end') notify(seat, '天神聽過你的回答了，下次再多想一點喔'); }
         else if (autoJudge(g, seat)) addPts(g, seat, 'j', 3, notify, c.n);
         else { g.jq = g.jq || []; g.jq.push(jit); }
+      }
+      if (p != null && g.bub && g.bub[p] != null) {   // 回應了這個頭像的情境：記下來，換一個新的情境
+        lg.sit = g.bub[p];
+        if (d._ok !== REVOK && (c.k === 'a' || JUDGE[c.g]) && fits(c, lg.sit)) { addPts(g, seat, 'f', 1, notify, '回應得很適合'); lg.fit = 1; }
+        g.bub[p] = newSit(g, p);
       }
       if (h) { h.splice(i, 1); h.push(drawFor(g, seat, h)); }
       g.disc.push(cid);
@@ -469,6 +567,7 @@
       }
       if (t === 'jscore') return scoreJ(g, d.id, d.pts, notify);
       if (t === 'ratio') { if (d.mode !== g.mode || !d.w || d.w.length !== 3) return false; g.cfg.w = wOf({ w: d.w }); var n0 = g.deck.length, nd = buildDeck(g.cfg); g.deck = nd.slice(0, Math.max(n0, Math.min(nd.length, 20))); g.cnt++; return true; }   // 比例改了：剩下的牌堆照新比例重洗
+      if (t === 'hint') { g.cfg.hint = d.v === 'on' ? 'on' : 'off'; g.cnt++; return true; }
       if (t === 'show') { g.cfg.show = d.v === 'end' ? 'end' : 'self'; g.cnt++; return true; }
       if (t === 'revset') { return false; }
       if (t === 'revset0') { g.cfg.rev = d.v === 'off' ? 'off' : 'on'; if (g.cfg.rev === 'off' && g.pend) { var q0 = g.pend; g.pend = null; mod.act(g, q0.s, { t: 'play', i: q0.i, p: q0.p, s: q0.to, n: g.cnt, _ok: REVOK }, notify); } g.cnt++; return true; }
@@ -479,6 +578,7 @@
         g._half = !!d.half; if (d.pts != null) g._jpts = d.pts;
         try { var okp = g.hands[pd.s] && g.hands[pd.s][pd.i] === pd.c && mod.act(g, pd.s, { t: 'play', i: pd.i, p: pd.p, s: pd.to, n: g.cnt, _ok: REVOK }, notify); } finally { delete g._half; delete g._jpts; }
         if (!okp) { g.cnt++; notify(pd.s, '牌局改變了，請重新選一張牌'); }
+        else if (d.fit && C(pd.c).k !== 'd') { addPts(g, pd.s, 'f', 1, notify, '天神說：回應得很適合這個情境'); if (g.log && g.log.s === pd.s) g.log.fit = 1; }
         return true;
       }
       if (t === 'grand') {   // 天神隨性點：從現在能用的天神牌裡隨機挑一張，目標也隨機
@@ -516,6 +616,7 @@
     },
     drain: function (g) { var e = g.evq || []; g.evq = []; return e; },
     hostRecord: function (gx, e, who) {
+      if (e.k === 'sits') { gx.cfg = gx.cfg || {}; var sr = gx.cfg.sr || []; gx.cfg.sr = [sr[sr.length - 1] || [], e.u || []]; return; }   // 記住前兩場用過的情境
       if (!who.sid || who.bot) return;
       gx.rec = gx.rec || {};
       var r = gx.rec[who.sid] = gx.rec[who.sid] || { sid: who.sid, name: who.name, rounds: 0, wins: 0, a: 0, d: 0, s: 0, g: 0, turn: 0, apo: 0, stars: 0, sr: {}, ev: [], moods: [], help: 0, said: {}, pts: 0 };
@@ -546,7 +647,7 @@
       var others = g.P.map(function (x, j) { return j; }).filter(function (j) { return j !== own; });
       var hiO = Math.max.apply(null, others.map(function (j) { return ms[j]; }));
       function score(o) {
-        var c = o.c, v = 0, m = o.p != null ? ms[o.p] : 0;
+        var c = o.c, v = 0, m = o.p != null ? ms[o.p] : 0, fb = o.p != null && g.bub && fits(c, g.bub[o.p]) ? 12 : 0;
         if (c.k === 'a') v = coop || lv === 2 ? 30 - m * 2 + c.v * 3 : 10 - m * 1.5;
         else if (c.k === 'd') v = coop ? -10 + m * 2 - (m - c.v <= MIN ? 60 : 0) : (lv === 2 ? 2 : 20) + m * 2 + (g.P[o.p].shield ? -15 : 0);
         else switch (c.g) {
@@ -561,7 +662,7 @@
         }
         if (lv >= 3 && !coop && c.k === 'd' && m === hiO) v += 15;
         if (!coop && lv >= 2) v += c.k === 'a' ? 20 + c.v * 6 : c.k === 'g' && HELP[c.g] ? 15 + HELP[c.g] * 5 : c.k === 'g' && JUDGE[c.g] ? 28 : 0;   // 助人會得分
-        return v + Math.random() * (lv === 2 ? 20 : lv === 3 ? 10 : 4);
+        return v + fb + Math.random() * (lv === 2 ? 20 : lv === 3 ? 10 : 4);
       }
       opts.sort(function (a, b) { return score(b) - score(a); });
       return A(opts[0]);
@@ -611,6 +712,8 @@
   function short(tb, i) { var s = tb.seats[i]; return s.bot ? '電腦 ' + (i + 1) : s.name.replace(/（.*）/, ''); }
   function who(tb, i) { return i < 0 ? '天神' : i === tb.seat ? '你' : short(tb, i); }
   function fname(v, i) { var f = FACES[v.P[i].f]; return f.i + f.n; }
+  function sitText(si) { var x = SITS[si]; return x ? x.t : ''; }
+  function sitTag(si) { var x = SITS[si]; return x ? EMO[x.e][1] + ' ' : ''; }
   function sgn(d) { return d > 0 ? '+' + d : d < 0 ? '' + d : '±0'; }
   function chalText(k) { for (var i = 0; i < CHAL.length; i++) if (CHAL[i][0] === k) return CHAL[i][1]; return ''; }
   function logText(tb, v, lg) {
@@ -618,10 +721,12 @@
     if (lg.k === 'chal') return '🎯 天神挑戰：' + chalText(lg.ch);
     if (lg.k === 'ev') return '⚡ 天神時刻：' + who(tb, lg.s) + ' 回答了' + (lg.ek === 'chance' ? '機會' : '命運') + '題' + (lg.pts ? '，得到 ' + lg.pts + ' 顆星星' : '');
     var a = who(tb, lg.s), c = lg.c && C(lg.c);
+    if (lg.k === 'resit') return '🔄 ' + a + ' 幫【' + fname(v, lg.p) + '】換了一個情境';
     if (lg.k === 'swap') return a + (lg.all ? ' 手上都是惡魔牌，換了一組新手牌' : lg.dump ? ' 手上的牌都不能用，換了一張新牌' : ' 換了一張手牌');
     var pre = lg.tt ? a + ' 先轉念「' + C(lg.tt.from).r + '」，然後' : a;
-    if (lg.k === 'a') return pre + ' 對【' + fname(v, lg.p) + '】說：「' + c.t + '」 ' + sgn(lg.d);
-    if (lg.k === 'd') return pre + ' 對【' + fname(v, lg.p) + '】說：「' + c.t + '」 ' + (lg.blocked ? '🛡️ 被守護天使擋下了' : sgn(lg.d));
+    var re = lg.sit != null ? '回應【' + fname(v, lg.p) + '】的「' + sitText(lg.sit) + '」，說' : '對【' + fname(v, lg.p) + '】說';
+    if (lg.k === 'a') return pre + ' ' + re + '：「' + c.t + '」 ' + sgn(lg.d) + (lg.fit ? ' ✨' : '');
+    if (lg.k === 'd') return pre + ' ' + re + '：「' + c.t + '」 ' + (lg.blocked ? '🛡️ 被守護天使擋下了' : sgn(lg.d));
     var t = '⚡ ' + pre + ' 用了天神牌「' + c.n + '」';
     switch (c.g) {
       case 1: return t + '，下一個換 ' + who(tb, lg.to) + ' 出牌';
@@ -643,7 +748,7 @@
     return b;
   }
   function speech(tb, v, lg, ctx) {
-    if (!lg || lg.k === 'swap') return null;
+    if (!lg || lg.k === 'swap' || lg.k === 'resit') return null;
     if (lg.k === 'chal') { var cb = el('div', 'ad-say god'); cb.appendChild(el('div', 'ad-say-hd', '🎯 天神挑戰')); cb.appendChild(el('p', 'ad-say-t sm', chalText(lg.ch))); return cb; }
     if (lg.k === 'ev') { var eb = el('div', 'ad-say god'); eb.appendChild(el('div', 'ad-say-hd', '⚡ 天神時刻結束')); eb.appendChild(el('small', '', logText(tb, v, lg))); return eb; }
     var c = C(lg.c); if (!c) return null;
@@ -658,7 +763,7 @@
       if (c.g === 11) box.appendChild(el('p', 'ad-breathe', '🌬️ 吸氣……吐氣……'));
       return box;
     }
-    hd.appendChild(document.createTextNode(who(tb, lg.s) + ' 對【' + fname(v, lg.p) + '】說'));
+    hd.appendChild(document.createTextNode(who(tb, lg.s) + (lg.sit != null ? ' 回應 ' + sitTag(lg.sit) + '【' + fname(v, lg.p) + '】說的「' + sitText(lg.sit) + '」' : ' 對【' + fname(v, lg.p) + '】說')));
     box.appendChild(hd);
     box.appendChild(el('p', 'ad-say-t', '「' + c.t + '」'));
     if (c.s) {
@@ -669,6 +774,7 @@
     }
     if (lg.ch === 'why' && c.k === 'a') box.appendChild(el('small', 'ad-say-ch', '🌟 挑戰：再加一句具體的理由！'));
     if (lg.ch === 'gentle') box.appendChild(el('small', 'ad-say-ch', '🎵 挑戰：要用最溫柔的語氣喔'));
+    if (lg.fit) box.appendChild(el('small', 'ad-say-ch', '✨ 回應得很適合這個情境！'));
     box.appendChild(el('em', lg.blocked ? 'blk' : lg.d > 0 ? 'up' : 'dn', lg.blocked ? '🛡️ 被守護天使擋下來了' : '心情 ' + sgn(lg.d)));
     return box;
   }
@@ -707,6 +813,8 @@
     var g = { P: v.P, own: [], np: v.np, plays: v.plays, lastDevil: v.lastDevil, out: v.out, hands: [], chal: v.chal ? { k: v.chal, until: 1e9 } : null };
     g.own[seat] = v.mine; g.hands[seat] = v.hand || [];
     var selC = myTurn && L.sel >= 0 ? v.hand[L.sel] : null, tg = selC ? targets(g, seat, selC) : null;
+    var rsOK = myTurn && !!v.bub && v.rs !== v.plays + '-' + seat; if (!rsOK) L.resit = false;
+    var hintOn = myTurn && v.hint && !!v.bub, fitAny = function (cid) { for (var j = 0; j < v.P.length; j++) if (j !== v.mine && fits(C(cid), v.bub[j])) return true; return false; };
     var stuck = myTurn && v.hand && v.hand.length && !v.hand.some(function (x) { return !!targets(g, seat, x); });
     function send(t, d) { d = d || {}; d.n = v.cnt; L.sent = v.cnt; L.sel = -1; L.pick = null; ctx.send(t, d); ctx.rerender(); }
     if (L.tick) { clearInterval(L.tick); L.tick = null; }
@@ -717,7 +825,7 @@
     else if (v.wait) st.textContent = '🧠 牌出完了！等天神評完分就公布結果';
     else if (out) st.textContent = '你已經認輸，正在觀看';
     else if (hold) st.textContent = v.pend ? (v.pend.s === seat ? (v.pend.redo ? (sayCard(C(v.pend.c)) ? '🔁 請再說一次，說完按「我又說完了」' : '🔁 請再念一次下面這句話，念完按「我又念完了」') : '🗣️ 已經告訴天神你' + (sayCard(C(v.pend.c)) ? '說' : '念') + '完了，等天神確認…') : '🗣️ ' + who(tb, v.pend.s) + (sayCard(C(v.pend.c)) ? ' 說' : ' 念') + '完了，等天神確認…') : v.ev ? '⚡ 天神時刻！' : v.help ? '有人需要休息一下，請等天神' : v.paused ? '⏸️ 天神暫停了，請看大螢幕' : '請先回答心情快問';
-    else if (myTurn) { st.className = 'ad-status me'; st.textContent = stuck ? '你的牌現在都不能用，按下面「🔁 換一張新牌」' : !selC ? '輪到你了！選一張牌' : !tg ? '這張牌現在不能用，換一張' : tg.p ? '點一個發光的圖像' : tg.s ? (C(selC).g === 13 ? '選一個人和你交換手牌' : '選下一個出牌的人') : '按下面的按鈕使用這張牌'; }
+    else if (myTurn) { st.className = 'ad-status me'; st.textContent = L.resit ? '點一個頭像，幫他換一個新的情境（每回合一次）' : stuck ? '你的牌現在都不能用，按下面「🔁 換一張新牌」' : !selC ? '輪到你了！先看看大家泡泡裡說的話，再選一張牌回應' : !tg ? '這張牌現在不能用，換一張' : tg.p ? '點一個發光的頭像，回應他泡泡裡說的話' : tg.s ? (C(selC).g === 13 ? '選一個人和你交換手牌' : '選下一個出牌的人') : '按下面的按鈕使用這張牌'; }
     else st.textContent = '輪到 ' + who(tb, v.turn) + ' 出牌…';
     if (v.left != null && !tb.res && !hold) {
       var tm = el('span', 'ad-timer'), end = (L.recv || Date.now()) + v.left * 1000;
@@ -750,13 +858,16 @@
       var f = FACES[p.f], isT = tg && tg.p && (tg.p.indexOf(i) >= 0 || (i === v.mine && C(selC).g !== 8));
       var t = el('div', 'ad-face' + (isT ? ' tg' : '') + (L.pick && L.pick.p === i ? ' pick' : '') + (tb.res && i === v.mine ? ' mine' : ''));
       t.style.setProperty('--fc', f.c);
+      if (v.bub && v.bub[i] != null && !tb.res) { var sx = SITS[v.bub[i]], bb = el('div', 'ad-bub e' + sx.e); bb.appendChild(el('span', 'ad-bub-e', EMO[sx.e][1])); bb.appendChild(el('span', 'ad-bub-t', sx.t)); t.appendChild(bb);
+        if (hintOn && selC && isT && i !== v.mine && fits(C(selC), v.bub[i])) t.classList.add('fitp'); }
+      if (L.resit && i !== v.mine) { t.classList.add('tg'); t.addEventListener('click', function () { L.resit = false; ctx.snd('tap'); send('resit', { p: i }); }); }
       var pic = el('div', 'ad-pic'); pic.innerHTML = faceSVG(p.f, p.m); pic.appendChild(el('span', 'ad-acc', f.i)); if (p.shield) pic.appendChild(el('span', 'ad-shield', '🛡️'));
       t.appendChild(pic);
       t.appendChild(el('div', 'ad-fn', f.n));
       t.appendChild(meterEl(p.m));
       t.appendChild(el('div', 'ad-mood ' + (p.m > 0 ? 'up' : p.m < 0 ? 'dn' : ''), sgn(p.m).replace('±0', '0') + ' ' + MOOD(p.m)));
       if (tb.res && v.owners) { var ow = v.owners[i]; t.appendChild(el('div', 'ad-owner', ow < 0 ? '沒有人' : (ow === seat ? '⭐ 你' : short(tb, ow)))); }
-      if (isT) t.addEventListener('click', function () {
+      if (isT && !L.resit) t.addEventListener('click', function () {
         if (i === v.mine) { ctx.toast('這是你自己的圖像，不能選喔！'); return; }
         if (tg.p.indexOf(i) < 0) { ctx.toast('這個圖像現在不能選'); return; }
         ctx.snd('tap'); L.pick = { p: i }; ctx.rerender();
@@ -767,6 +878,7 @@
     if (v.pend && !tb.res) {   // 念完、等天神審查中的那句話
       var pc = C(v.pend.c), say = sayCard(pc), vb = say ? '說' : '念', pb = el('div', 'ad-say ' + (pc.k === 'a' ? 'angel' : pc.k === 'd' ? 'devil' : 'god') + ' ad-pend');
       pb.appendChild(el('div', 'ad-say-hd', who(tb, v.pend.s) + (pc.k === 'g' ? ' 用「' + pc.e + ' ' + pc.n + '」' : '') + (v.pend.p != null ? ' 對【' + fname(v, v.pend.p) + '】' : '') + vb));
+      if (v.pend.sit != null) pb.appendChild(el('div', 'ad-say-sit', sitTag(v.pend.sit) + '【' + fname(v, v.pend.p) + '】說：「' + sitText(v.pend.sit) + '」'));
       if (pc.k === 'g') { pb.appendChild(el('p', 'ad-say-t sm', pc.d)); if (pc.g === 7 && v.lastDevil) pb.appendChild(el('p', 'ad-say-t sm', '要轉念的話：「' + C(v.lastDevil.c).t + '」')); }
       else pb.appendChild(el('p', 'ad-say-t', '「' + pc.t + '」'));
       if (v.chal === 'turn' && canTurn(g, v.pend.s) && pc.g !== 7) pb.appendChild(el('p', 'ad-say-t sm', '💡 先轉念：「' + C(v.lastDevil.c).r + '」'));
@@ -781,7 +893,7 @@
     if (sp) wrap.appendChild(sp);
     if (tb.res) wrap.appendChild(debrief(tb, v));
     var lgBox = el('div', 'ad-log'), lgAll = v.logs || [], lgs = lgAll.slice(0, -1).reverse();
-    if (!tb.res && lgs.length) { lgBox.appendChild(el('div', 'ad-loghd', '📜 出牌紀錄（最新的在上面，共 ' + lgAll.length + ' 筆）')); lgs.forEach(function (lg) { var li = el('div', 'ad-li'), d = el('i'); d.style.background = lg.s >= 0 ? SEATC[lg.s] : '#29b6f6'; li.appendChild(d); li.appendChild(document.createTextNode(logText(tb, v, lg))); lgBox.appendChild(li); }); wrap.appendChild(lgBox); }
+    if (!tb.res && lgs.length) { lgBox.appendChild(el('div', 'ad-loghd', '📜 出牌紀錄（最新的在上面，共 ' + lgAll.length + ' 筆）')); lgs.forEach(function (lg) { var li = el('div', 'ad-li'), d = el('i'); d.style.background = lg.s >= 0 ? SEATC[lg.s] : '#29b6f6'; li.appendChild(d); li.appendChild(document.createTextNode(logText(tb, v, lg))); lgBox.appendChild(li); }); L.logNeed = true; } else L.logNeed = false;
     if (!tb.res && !out && v.hand) {
       var me = el('div', 'ad-me' + (myTurn ? ' turn' : '')); me.setAttribute('data-seat', seat);
       var pk = el('button', 'ad-peek' + (L.peek ? ' on' : '')); pk.type = 'button';
@@ -793,12 +905,12 @@
       me.appendChild(pk);
       var hand = el('div', 'ad-hand' + (redoMe ? ' ad-dis' : ''));
       v.hand.forEach(function (cid, i) {
-        var usable = !!targets(g, seat, cid), b = cardEl(cid, (L.sel === i ? ' sel' : '') + (myTurn && !usable ? ' dim' : ''));
+        var usable = !!targets(g, seat, cid), b = cardEl(cid, (L.sel === i ? ' sel' : '') + (myTurn && !usable ? ' dim' : '') + (hintOn && usable && fitAny(cid) ? ' fit' : ''));
         b.addEventListener('click', function () {
           var c = C(cid);
           if (redoMe) { ctx.toast('🔁 天神請你先把剛剛那句話再念一次'); return; }
           if (!myTurn) { ctx.toast(c.k === 'g' ? c.n + '：' + c.d : '「' + c.t + '」'); return; }
-          L.sel = L.sel === i ? -1 : i; L.pick = null; ctx.snd('tap'); ctx.rerender();
+          L.sel = L.sel === i ? -1 : i; L.pick = null; L.resit = false; ctx.snd('tap'); ctx.rerender();
         });
         hand.appendChild(b);
       });
@@ -808,6 +920,7 @@
       if (redoMe) { if (!v.help) tools.appendChild(ctx.button('ad-btn help', '🛑 我需要休息', function () { if (confirm('要請天神過來嗎？這一桌會先暫停。')) ctx.send('help', {}); })); }
       else {
       if (stuck) tools.appendChild(ctx.button('ad-btn go', '🔁 換一張新牌（不算出牌）', function () { var i = L.sel >= 0 ? L.sel : 0; L.sel = -1; ctx.send('dump', { i: i, n: v.cnt }); L.sent = v.cnt; ctx.rerender(); }));
+      if (rsOK) tools.appendChild(ctx.button('ad-btn' + (L.resit ? ' go' : ''), L.resit ? '取消換情境' : '🔄 換一個情境（每回合一次）', function () { L.resit = !L.resit; L.sel = -1; L.pick = null; ctx.rerender(); }));
       if (myTurn && tg && tg.now && !L.pick) tools.appendChild(ctx.button('ad-btn go', '⚡ 使用這張牌', function () { L.pick = {}; ctx.rerender(); }));
       if (!v.help && !v.ev) tools.appendChild(ctx.button('ad-btn help', '🛑 我需要休息', function () { if (confirm('要請天神過來嗎？這一桌會先暫停。')) ctx.send('help', {}); }));
       tools.appendChild(ctx.button('ad-btn', '🏳️', function () { if (confirm('確定要認輸嗎？')) ctx.send('resign', {}); }));
@@ -815,6 +928,7 @@
       }
       wrap.appendChild(tools);
     }
+    if (L.logNeed) wrap.appendChild(lgBox);   // 出牌紀錄放在最下面，讓情境泡泡和手牌在同一個畫面裡
     if (myTurn && selC && tg && L.pick) wrap.appendChild(confirmBox(tb, v, selC, L.pick, function () { var d = { i: L.sel }; if (L.pick.p != null) d.p = L.pick.p; if (L.pick.s != null) d.s = L.pick.s; ctx.snd('tap'); send('play', d); }, function () { L.pick = null; ctx.rerender(); }));
     // 覆蓋畫面：天神時刻、心情快問、暫停
     if (!tb.res) {
@@ -861,13 +975,15 @@
     var c = C(cid), ov = el('div', 'ad-ov'), bx = el('div', 'ad-ovb ' + (c.k === 'a' ? 'angel' : c.k === 'd' ? 'devil' : 'god'));
     var line = null, help = '', g = { lastDevil: v.lastDevil, plays: v.plays };
     if (v.chal === 'turn' && canTurn(g, tb.seat) && c.g !== 7) { var pre = el('div', 'ad-ovpre'); pre.innerHTML = '<b>💡 第一步：先轉念</b><br>把剛剛那句「' + esc(C(v.lastDevil.c).t) + '」改成好聽的說法念出來，例如：<br><b>「' + esc(C(v.lastDevil.c).r) + '」</b>'; bx.appendChild(pre); }
-    if (c.k === 'a' || c.k === 'd') { line = c.t; help = '看著【' + fname(v, pick.p) + '】，大聲把這句話念出來：'; }
+    var sitEl = null; if (pick.p != null && v.bub && v.bub[pick.p] != null) sitEl = (el('div', 'ad-ovsit', sitTag(v.bub[pick.p]) + '【' + fname(v, pick.p) + '】說：「' + sitText(v.bub[pick.p]) + '」'));
+    if (c.k === 'a' || c.k === 'd') { line = c.t; help = '看著【' + fname(v, pick.p) + '】，回應他，大聲把這句話念出來：'; }
     else if (c.g === 7) { line = C(v.lastDevil.c).r; help = '把剛剛那句「' + C(v.lastDevil.c).t + '」改成好聽的說法，大聲念出來：'; }
     else if (c.g === 8) { line = '對不起，剛剛那樣說讓你難過了。'; help = '對【' + fname(v, pick.p) + '】說一句道歉的話，例如：'; }
     else if (c.g === 10) { line = '如果我是' + FACES[v.P[pick.p].f].n + '，我現在覺得' + MOOD(v.P[pick.p].m) + '，因為……'; help = '想一想【' + fname(v, pick.p) + '】的心情，大聲說出來：'; }
     else if (c.g === 11) { help = '請全桌一起深呼吸 3 次：'; line = '吸氣……吐氣……'; }
     else help = c.d + (pick.p != null ? '：【' + fname(v, pick.p) + '】' : pick.s != null ? (c.g === 13 ? '：和 ' + who(tb, pick.s) + ' 交換全部手牌' : '：下一個換 ' + who(tb, pick.s)) : '');
     bx.appendChild(el('div', 'ad-ovh', c.k === 'g' ? c.e + ' ' + c.n : c.k === 'a' ? '😇 天使牌' : '😈 惡魔牌'));
+    if (sitEl) bx.appendChild(sitEl);
     bx.appendChild(el('p', 'ad-ovhelp', help));
     if (line) bx.appendChild(el('p', 'ad-ovline', '「' + line + '」'));
     if (c.s) bx.appendChild(el('p', 'ad-ovtone', '用這種語氣：' + c.tone));
@@ -890,10 +1006,18 @@
       var ss = v.order.slice().sort(function (a, b) { return (v.stars[b] || 0) - (v.stars[a] || 0); });
       ss.forEach(function (s) { var c = (v.sc && v.sc[s]) || {}, r = el('div', 'ad-score-r' + (s === tb.seat ? ' me' : ''));
         r.appendChild(el('b', '', (s === tb.seat ? '⭐ 你' : short(tb, s)) + '：' + (v.stars[s] || 0) + ' 分'));
-        r.appendChild(el('small', '', '助人牌 ' + ((c.a || 0) + (c.g || 0) + (c.t || 0)) + '・天神評分 ' + (c.j || 0) + '・機會命運 ' + (c.ev || 0) + '・天神星星 ' + (c.st || 0)));
+        r.appendChild(el('small', '', '助人牌 ' + ((c.a || 0) + (c.g || 0) + (c.t || 0)) + '・天神評分 ' + (c.j || 0) + '・回應很適合 ' + (c.f || 0) + '・機會命運 ' + (c.ev || 0) + '・天神星星 ' + (c.st || 0)));
         sb.appendChild(r); });
       sb.appendChild(el('p', 'ad-score-n', '圖像的心情不算分：聽到不同的話會有不同的心情，這是很正常的。'));
       w.appendChild(sb);
+    }
+    var talk = (v.logs || []).filter(function (lg) { return (lg.k === 'a' || lg.k === 'd') && lg.sit != null && C(lg.c); });
+    if (talk.length) {
+      w.appendChild(el('h3', '', '🗨️ 這一局的對話'));
+      w.appendChild(el('p', 'ad-deb-n', '看看別人說了什麼、聽到的回答是什麼。紫色是惡魔牌的回答：如果你是說話的人，聽到這句會有什麼感覺？可以怎麼回比較好？'));
+      var tl = el('div', 'ad-deb-talk');
+      talk.forEach(function (lg) { var r = el('div', 'ad-talk ' + (C(lg.c).k === 'a' ? 'a' : 'd')); r.appendChild(el('span', 'q', sitTag(lg.sit) + '【' + fname(v, lg.p) + '】「' + sitText(lg.sit) + '」')); r.appendChild(el('span', 'r', '→ 「' + C(lg.c).t + '」' + (lg.fit ? ' ✨' : ''))); tl.appendChild(r); });
+      w.appendChild(tl);
     }
     w.appendChild(el('h3', '', '💬 說說看你的感受'));
     var tips = el('div', 'ad-deb-tips'); TIPS.forEach(function (t) { tips.appendChild(el('p', '', t)); }); w.appendChild(tips);
@@ -968,6 +1092,7 @@
     set.appendChild(ratioRow(api, 'coop'));
     set.appendChild(opts(api, '⚡ 天神時刻：', 'godEvery', [[0, '只有老師按才出現'], [2, '每 2 輪自動'], [3, '每 3 輪自動']], 2));
     set.appendChild(opts(api, '👀 學生的實際得分：', 'show', [['self', '看得到自己的'], ['end', '結束才公布']], 'end', '隨時可以切換，正在玩的桌也馬上生效；學生只看得到自己的', function (v) { api.actAll({ t: 'show', v: v }); }));
+    set.appendChild(opts(api, '💡 提示適合的牌：', 'hint', [['off', '關閉'], ['on', '打開']], 'off', '打開後，輪到學生時，能回應泡泡情境的手牌會發亮（給比較需要支持的學生）；隨時切換、馬上生效', function (v) { api.actAll({ t: 'hint', v: v }); }));
     set.appendChild(opts(api, '⏱️ 出牌倒數：', 'timer', [[0, '關閉'], [30, '30 秒'], [60, '60 秒']], 0, '時間到只會提醒，不會自動出牌'));
     var r2 = api.el('div', 'ad-hrow');
     r2.appendChild(hbtn(api, '', '✏️ 自訂卡片和題目', function () { customEditor(api); }));
@@ -1001,11 +1126,14 @@
     var say = sayCard(c), vb = say ? '說' : '念';
     e.appendChild(api.el('b', '', pd.redo ? '🔁 第 ' + T.no + ' 桌・已請 ' + api.name(T, pd.s) + ' 再' + vb + '一次，等他' + vb + '完（聽完也可以直接' + (say ? '給分' : '按通過') + '）' : '🗣️ 第 ' + T.no + ' 桌・' + api.name(T, pd.s) + ' ' + vb + '完了，' + (say ? '請給分' : '是否讓他通過？')));
     if (say) {
+      if (pd.sit != null) e.appendChild(api.el('span', 'ad-q', '🗨️ 他要回應的情境：' + sitTag(pd.sit) + '【' + f.i + f.n + '】「' + sitText(pd.sit) + '」（回應得適合，分數可以給高一點）'));
       e.appendChild(api.el('span', 'ad-q', '🧠 用「' + c.e + ' ' + c.n + '」對【' + f.i + f.n + '】' + (c.g === 7 && g.lastDevil ? '：把「' + C(g.lastDevil.c).t + '」轉念' : '：' + c.d) + '。聽他說完，給 0～5 分（只加分、不扣分）'));
       [0, 1, 2, 3, 4, 5].forEach(function (n) { e.appendChild(hbtn(api, n >= 4 ? 'on' : '', n + ' 分', function () { api.act(T, { t: 'rev', id: pd.id, ok: true, pts: n }); api.render(); })); });
     } else {
+      if (pd.sit != null) e.appendChild(api.el('span', 'ad-q', '🗨️ 他要回應的情境：' + sitTag(pd.sit) + '【' + f.i + f.n + '】「' + sitText(pd.sit) + '」'));
       e.appendChild(api.el('span', 'ad-q', c.k === 'g' ? '⚡ 用「' + c.e + ' ' + c.n + '」' + (pd.p != null ? '對【' + f.i + f.n + '】' : '') : (c.k === 'a' ? '😇 ' : '😈 ') + '對【' + f.i + f.n + '】：「' + c.t + '」' + (c.s ? '（語氣：' + c.tone + '）' : '')));
       e.appendChild(hbtn(api, 'on ad-pass', '✅ 通過', function () { api.act(T, { t: 'rev', id: pd.id, ok: true }); api.render(); }));
+      if (c.k !== 'd' && pd.sit != null) e.appendChild(hbtn(api, 'on ad-fit', '✨ 很適合這個情境（通過，再 +1）', function () { api.act(T, { t: 'rev', id: pd.id, ok: true, fit: true }); api.render(); }));
       if (c.k === 'a') e.appendChild(hbtn(api, '', '🌗 半分通過（天使 +' + c.v + ' 只算 ' + (c.v / 2) + ' 分）', function () { api.act(T, { t: 'rev', id: pd.id, ok: true, half: true }); api.render(); }));
     }
     if (chalOn(g, 'turn') && canTurn(g, pd.s) && c.g !== 7) e.appendChild(api.el('span', 'ad-q', '💡 還要先轉念：「' + C(g.lastDevil.c).r + '」（念到才給先轉念 +1）'));
@@ -1191,7 +1319,7 @@
       var c = (g.sc || [])[i] || {}, st = pstat(g, i), pp = g.P[own[i]], f = FACES[pp.f], key = T.no + '-' + i, open = H.plog === key;
       var r = api.el('div', 'ad-psr');
       r.appendChild(api.el('div', 'ad-psn', api.name(T, i) + (g.out.indexOf(i) >= 0 ? '（已認輸）' : '') + '　⭐ 實際得分 ' + (g.stars[i] || 0)));
-      r.appendChild(api.el('div', 'ad-pss', '得分來源：助人牌 ' + ((c.a || 0) + (c.g || 0) + (c.t || 0)) + '・天神評分 ' + (c.j || 0) + '・機會命運 ' + (c.ev || 0) + '・老師星星 ' + (c.st || 0)));
+      r.appendChild(api.el('div', 'ad-pss', '得分來源：助人牌 ' + ((c.a || 0) + (c.g || 0) + (c.t || 0)) + '・天神評分 ' + (c.j || 0) + '・回應很適合 ' + (c.f || 0) + '・機會命運 ' + (c.ev || 0) + '・老師星星 ' + (c.st || 0)));
       r.appendChild(api.el('div', 'ad-pss', '出牌：天使 ' + st.a + '・大天使 ' + st.A + '・惡魔 ' + st.d + '・酸言酸語 ' + st.s + '・天神 ' + st.g + '　｜現在的圖像：' + f.i + f.n + ' 心情 ' + sgn(pp.m).replace('±0', '0')));
       r.appendChild(hbtn(api, open ? 'on' : '', open ? '收起出牌紀錄' : '📜 看他的出牌紀錄', function () { H.plog = open ? null : key; api.render(); }));
       if (open) {
@@ -1208,14 +1336,15 @@
     if (said.length) {
       var tm = api.el('div', 'ad-teach'); tm.appendChild(api.el('b', '', '📽️ 教學時刻：點一句話投影到大螢幕，全班一起討論（這一局說過的 ' + said.length + ' 句，最新的在上面）'));
       var tl = api.el('div', 'ad-tlist'); tm.appendChild(tl);
-      said.forEach(function (lg) { var c = C(lg.c); tl.appendChild(api.btn('ad-tline ' + (c.k === 'a' ? 'a' : 'd'), (c.k === 'a' ? '😇 ' : '😈 ') + c.t + '　（' + api.name(T, lg.s) + '）', function () { api.actAll({ t: 'pause' }); teachProj(api, c); })); });
+      said.forEach(function (lg) { var c = C(lg.c); tl.appendChild(api.btn('ad-tline ' + (c.k === 'a' ? 'a' : 'd'), (c.k === 'a' ? '😇 ' : '😈 ') + (lg.sit != null ? '回應「' + sitText(lg.sit) + '」：' : '') + c.t + '　（' + api.name(T, lg.s) + '）', function () { api.actAll({ t: 'pause' }); teachProj(api, c, lg.sit); })); });
       w.appendChild(tm);
     }
     if (g.res) w.appendChild(hbtn(api, 'on', '📽️ 分享時刻投影', function () { shareProj(api, T); }));
     return w;
   };
-  function teachProj(api, c) {
+  function teachProj(api, c, si) {
     var d = api.el('div', 'ad-proj');
+    if (si != null && SITS[si]) d.appendChild(api.el('p', 'ad-pj-sub', '情境：' + sitTag(si) + '有人說「' + sitText(si) + '」，聽到的回答是——'));
     d.appendChild(api.el('div', 'ad-pj-k ' + (c.k === 'a' ? 'a' : 'd'), c.k === 'a' ? '😇 天使的話' : c.s ? '😈 酸言酸語' : '😈 惡魔的話'));
     d.appendChild(api.el('p', 'ad-pj-line', '「' + c.t + '」'));
     if (c.s) d.appendChild(api.el('p', 'ad-pj-sub', '語氣：' + c.tone));
@@ -1344,13 +1473,13 @@
 
   mod.guide = {
     student: [
-      { h: '怎麼玩', html: '<ol><li>桌上有一排<b>圖像</b>，每個圖像都有<b>情緒碼錶</b>，一開始都是 0「普通」。心情可以一直往上加（沒有上限），最低是 -10「崩潰」。</li><li>每個人會祕密分到一個圖像。按住「🤫 按住看我的圖像」偷偷看，<b>不要告訴別人</b>你是哪一個！</li><li>每人手上 3 張牌。輪到你時一定要出一張牌（不能 pass），出完自動補到 3 張。</li><li><b>天使牌</b>讓圖像心情變好，<b>惡魔牌</b>讓圖像心情變差。選一個圖像（不能選自己的），<b>看著它大聲念出卡片上的話</b>。</li><li><b>天神牌</b>有特別的功能，例如迴轉、圖像大風吹、守護天使。</li><li><b>⚡ 天神時刻</b>：轉盤會轉到一位玩家回答機會或命運題，答得好可以得到<b>天神星星 ⭐</b>（星星是祕密的）。</li><li>大家都出完規定張數，或有圖像掉到 -10，遊戲就結束，所有人的圖像翻開。</li></ol>' },
-      { h: '贏的方法', html: '<p><b>🏆 比賽模式：</b>比的是<b>⭐ 實際得分</b>，最高的人贏。圖像的心情<b>不算分</b>，只用來決定遊戲什麼時候結束（有圖像掉到 -10，或全桌出牌次數到了）。</p><p><b>怎麼得分（只加不扣）：</b>出天使牌 +1、大天使牌 +2；天神祝福、公平之光 +3；守護天使、冷靜時間 +2；轉念牌、道歉修復、換位思考要先想一想再說出自己的話，天神給 0～5 分；機會命運題答得好、天神給的星星也會加分。惡魔牌不扣分，但也不會得分。</p><p><b>🤝 合作模式：</b>結束時，所有人的圖像都在 0 以上，大家一起過關！有圖像掉到 -10 就失敗。</p><table class="g-tbl"><tr><th>結果</th><th>得分</th></tr><tr><td>🏆 贏（或合作過關）</td><td>3 分</td></tr><tr><td>🤝 大家一樣高</td><td>1 分</td></tr><tr><td>💪 其他</td><td>0 分</td></tr></table><p>和電腦玩的不列入總分。</p>' },
+      { h: '怎麼玩', html: '<ol><li>桌上有一排<b>圖像</b>，每個圖像都有<b>情緒碼錶</b>，一開始都是 0「普通」。心情可以一直往上加（沒有上限），最低是 -10「崩潰」。</li><li>每個人會祕密分到一個圖像。按住「🤫 按住看我的圖像」偷偷看，<b>不要告訴別人</b>你是哪一個！</li><li>每人手上 3 張牌。輪到你時一定要出一張牌（不能 pass），出完自動補到 3 張。</li><li>每個圖像上面都有一個<b>🗨️ 情境泡泡</b>，是那個圖像現在說的話，例如「我考試考砸了……」。</li><li>輪到你時，先看看大家泡泡裡說的話，再從手牌挑一張你想回應他的話，選那個圖像（不能選自己的），<b>看著它大聲念出卡片上的話</b>。被回應過的泡泡會換成新的情境。</li><li>如果手上沒有適合的牌，就出<b>傷害比較小</b>的那一張。每回合也可以按「🔄 換一個情境」換掉一個頭像的情境一次（不算出牌）。</li><li><b>天使牌</b>讓圖像心情變好，<b>惡魔牌</b>讓圖像心情變差。</li><li><b>天神牌</b>有特別的功能，例如迴轉、圖像大風吹、守護天使。</li><li><b>⚡ 天神時刻</b>：轉盤會轉到一位玩家回答機會或命運題，答得好可以得到<b>天神星星 ⭐</b>（星星是祕密的）。</li><li>大家都出完規定張數，或有圖像掉到 -10，遊戲就結束，所有人的圖像翻開。</li></ol>' },
+      { h: '贏的方法', html: '<p><b>🏆 比賽模式：</b>比的是<b>⭐ 實際得分</b>，最高的人贏。圖像的心情<b>不算分</b>，只用來決定遊戲什麼時候結束（有圖像掉到 -10，或全桌出牌次數到了）。</p><p><b>怎麼得分（只加不扣）：</b>出天使牌 +1、大天使牌 +2；回應得很適合那個情境，天神會再 +1；天神祝福、公平之光 +3；守護天使、冷靜時間 +2；轉念牌、道歉修復、換位思考要先想一想再說出自己的話，天神給 0～5 分；機會命運題答得好、天神給的星星也會加分。惡魔牌不扣分，但也不會得分。</p><p><b>🤝 合作模式：</b>結束時，所有人的圖像都在 0 以上，大家一起過關！有圖像掉到 -10 就失敗。</p><table class="g-tbl"><tr><th>結果</th><th>得分</th></tr><tr><td>🏆 贏（或合作過關）</td><td>3 分</td></tr><tr><td>🤝 大家一樣高</td><td>1 分</td></tr><tr><td>💪 其他</td><td>0 分</td></tr></table><p>和電腦玩的不列入總分。</p>' },
       { h: '天神牌', html: '<table class="g-tbl"><tr><th>牌</th><th>功能</th></tr>' + GOD.map(function (c) { return '<tr><td>' + c.e + ' ' + c.n + '</td><td>' + c.d + '</td></tr>'; }).join('') + '</table><p>手上 3 張全是惡魔牌最多連續 2 回合，第 3 回合系統一定會換進一張非惡魔牌（天使牌或天神牌）；手上完全沒有惡魔牌也最多連續 2 回合，第 3 回合會換進一張惡魔牌。手上的牌都不能用時，可以換一張新牌。</p>' },
       { h: '說話的規則', html: '<ul><li>惡魔牌上的話是<b>卡片上的話，不是你心裡的話</b>。</li><li>要<b>照卡片念</b>，不可以自己加詞。</li><li>念惡魔牌時看著<b>圖像</b>，不要看著同學。</li><li><b>酸言酸語牌</b>表面上像在稱讚，其實是在說別人不好。卡片上有寫要用什麼語氣，也有寫「真正的意思」。</li><li>不舒服的時候，按「🛑 我需要休息」，天神會過來。</li></ul>' }
     ],
     teacher: [
-      { h: '主持流程', html: '<ol><li>首頁「社會技巧/溝通訓練」→「天使與惡魔」。每桌 3～6 人（4～5 人最好）。4 人以下會多放一個沒人拿的圖像，比較不容易猜出誰是誰。</li><li>QR code 上方選<b>玩法</b>（比賽／合作）和<b>每人出牌幾次</b>（每人次數 × 人數＝這一局全桌一共出幾次牌，出完就結束）。建議第一次先玩合作模式。</li><li>老師端就是「天神」：每一桌都看得到每個圖像是誰的（圓點顏色＝玩家），學生看不到。系統會自動擋住學生出牌給自己的圖像。</li><li>上方的「⚡ 天神控制台」有所有老師的功能；點某一桌可以打開那一桌的控制（天神降臨、給星星、教學時刻、分享時刻）。</li></ol>' },
+      { h: '主持流程', html: '<ol><li>首頁「社會技巧/溝通訓練」→「天使與惡魔」。每桌 3～6 人（4～5 人最好）。4 人以下會多放一個沒人拿的圖像，比較不容易猜出誰是誰。</li><li>QR code 上方選<b>玩法</b>（比賽／合作）和<b>每人出牌幾次</b>（每人次數 × 人數＝這一局全桌一共出幾次牌，出完就結束）。建議第一次先玩合作模式。</li><li>老師端就是「天神」：每一桌都看得到每個圖像是誰的（圓點顏色＝玩家），學生看不到。系統會自動擋住學生出牌給自己的圖像。</li><li><b>情境泡泡：</b>每個圖像都有一句生活情境（學校、家裡、安親班、商店、朋友、網路共 200 則），學生要挑一個情境、用手牌回應。同一場不會重複，也會盡量避開前兩場用過的；心情低的圖像比較常出現難過、生氣的情境。審查時可以按「✨ 很適合這個情境」多給 +1。「⚙️ 上課設定」裡的「💡 提示適合的牌」打開後，適合的手牌會發亮。</li><li>上方的「⚡ 天神控制台」有所有老師的功能；點某一桌可以打開那一桌的控制（天神降臨、給星星、教學時刻、分享時刻）。</li></ol>' },
       { h: '天神控制台', html: '<h4>上課前（⚙️ 上課設定）</h4><ul><li><b>本節主題</b>：稱讚與鼓勵、道歉與原諒、不排擠、聽懂酸言酸語、安慰與關心。這個主題的牌會多一份，機會／命運題只出這個主題。</li><li><b>牌的比例</b>：惡魔：天使：天神，比賽模式和合作模式各一組。比賽模式預設 5.5：3.5：1，合作模式預設 7：2：1；每格 0～10、一次調 0.5，上課中隨時可以改，正在玩的桌會照新比例重洗剩下的牌。一副牌約 120 張，照比例組成（同一句可能出現不只一次）。</li><li><b>自訂卡片和題目</b>：可以加班上真的聽到的話（每句扣掉標點至少 10 個字），也可以自己出機會／命運題。<b>題目不要提到圖像，也不要指定真實的同學</b>。</li><li><b>關掉不適合的句子</b>：班上學生有特別敏感的話，先關掉。</li><li><b>天神時刻</b>自動出現的頻率、<b>評分方式</b>、<b>出牌倒數</b>。</li><li><b>學生的實際得分</b>：看得到自己的／結束才公布，隨時可以切換、馬上生效。</li></ul><h4>實際得分（比賽模式比這個）</h4><ul><li>只算「助人」，只加不扣：天使 +1、大天使 +2、天神祝福／公平之光 +3、守護天使／冷靜時間 +2、天神挑戰先轉念 +1。</li><li>轉念牌、道歉修復、換位思考：學生出牌後控制台會跳出「🧠 等天神評分」，聽完給 0～5 分。全桌出完牌時如果還沒評完，會等你評完才公布結果。</li><li>機會命運題的分數、給星星也會加進實際得分。</li><li>圖像心情不算分，只用來判斷遊戲結束。</li><li>老師端點某一桌，可以看到「👥 玩家狀況」：每個人的實際得分、得分來源、出了哪些牌、現在的圖像和完整出牌紀錄。</li><li>老師也可以點「⚡ 天神牌」直接用任何一張天神牌，次數不限，但同一張不能連續用 3 次。</li></ul><h4>遊戲中</h4><ul><li><b>⏸️ 全班暫停／▶️ 繼續</b>。</li><li><b>📽️ 教學時刻</b>：點某一桌，點一句剛出的話，會投影到大螢幕並自動暫停全班，附討論問題和轉念答案。</li><li><b>😀 心情快問</b>：每個學生點出自己真正的心情，匿名統計後可以投影。</li><li><b>⚡ 天神降臨</b>：轉盤轉到一位學生回答機會（正向）或命運（危機、狀況）題，老師按 👍+3／👌+2／🤔+1 給星星。轉盤轉的是「人」，不會洩漏他的圖像；星星是祕密的，最後才加進分數。</li><li><b>🎯 天神挑戰</b>：下一輪只能出天使牌、惡魔牌要先轉念、用最溫柔的語氣、一起猜酸言酸語的真正意思、天使牌要加上具體理由。</li><li><b>⭐ 給星星</b>：看到學生做得好，點原因再點學生。原因會記在課後紀錄表。</li><li><b>🛑 學生求救</b>：學生按「我需要休息」，那一桌自動暫停，控制台會亮起來。</li></ul><h4>結束後</h4><ul><li><b>📽️ 分享時刻投影</b>：一次一個圖像，先看心情最高和最低的兩位。</li><li><b>📥 課後紀錄表</b>：用學號整理每位學生的出牌、轉念、道歉、星星原因、機會命運題、心情快問，可以用 Excel 打開，當作 IEP／社會技巧目標紀錄。</li><li><b>📝 天使任務單</b>：每位學生一張回家作業，最後附一張空白的。</li></ul>' },
       { h: '上課前', html: '<ul><li>先介紹情緒碼錶（超級開心、開心、有點高興、普通、有點難過、很難過、崩潰），讓學生說說自己現在在哪一格。</li><li>和學生一起念：「卡片上的話不是我心裡的話」。</li><li>酸言酸語牌：先示範同一句「你很棒」用真心的語氣說一次、用酸的語氣說一次，讓學生聽出差別。</li><li>圖像大風吹、大家換位子這些牌會讓事情突然改變，先讓學生看過天神牌清單。</li><li>班上有被霸凌經驗的學生，請先用「關掉不適合的句子」處理。</li></ul>' },
       { h: '結束後的分享', html: '<ol><li><b>出戲：</b>每個人對旁邊的真人同學說一句天使牌的話。</li><li><b>分享：</b>請心情最高和最低的兩位先說，可以用句型：<ul>' + TIPS.map(function (t) { return '<li>' + t + '</li>'; }).join('') + '</ul></li><li><b>討論：</b>不一樣的心情會不會讓我們做出不一樣的事？</li><li><b>本週天使任務：</b>發天使任務單，下次上課回報。</li></ol><p>遊戲設計：andice（社會技巧卡牌構思）。保密圖像是為了不讓特定的人成為被針對的一方，每個人都有一樣的機會被稱讚、也承受批評，體會被攻擊的人心裡的感受。</p>' }
