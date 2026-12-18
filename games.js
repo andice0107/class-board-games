@@ -1,6 +1,6 @@
 /* 遊戲清單：每個遊戲是 games/<id>/ 裡獨立的模組，用 BG.register 加進來 */
 window.BG = window.BG || {};
-BG.VER = '202612171010';
+BG.VER = '202612180248';
 BG.games = BG.games || {};
 BG.register = function (id, mod) { mod.id = id; BG.games[id] = mod; };
 BG.catalog = [
@@ -41,6 +41,7 @@ BG.catalog = [
   { id: 'zhuyin-uno', cat: '語文', files: ['games/uno/uno.css', 'games/uno/rules.js', 'games/zyuno/zyuno.css', 'games/zyuno/game.js'], title: '注音彩色接龍（UNO 玩法）', icon: 'ㄅ+4', color: '#e63946', players: '2–6 人', desc: '牌上是注音符號！同顏色或同符號就能出，有跳過、迴轉、+2、變色、+4，還有全員重洗等進階功能牌', ready: true },
   { id: 'zhuyin-pair', cat: '語文', files: ['games/poker/poker.css', 'games/poker/cards.js', 'games/zypair/zypair.css', 'games/zypair/game.js'], title: '注音配對撿紅點', icon: 'ㄅ', color: '#0f9d8a', players: '2–6 人', desc: '37 個注音符號配對撿牌！手牌和桌上同一個符號就能收走，黃色牌最值錢。可選 2 色或 4 色', ready: true },
   { id: 'bujian', cat: '語文', files: ['games/poker/poker.css', 'games/poker/cards.js', 'games/bujian/bujian.css', 'games/bujian/game.js'], title: '部件撿紅點', icon: '你', color: '#c2410c', players: '2–4 人', desc: '用手上的部件和桌上的部件組成生字！老師可以自己上傳每一課的生字和部件', ready: true },
+  { id: 'math-match', cat: '數學', files: ['games/poker/poker.css', 'games/poker/cards.js', 'games/mathmatch/mathmatch.css', 'games/mathmatch/game.js'], title: '算式配對', icon: '3+6', color: '#2563b0', players: '2–6 人', desc: '手牌是算式、桌上是答案！算對了就配對收走，一組 10 分。老師可選 10 以內加減、進退位、九九乘法、除法等題型', ready: true },
   { id: 'mahjong', cat: '麻將', files: ['games/mahjong/mahjong.css', 'games/mahjong/rules.js', 'games/mahjong/game.js', 'games/mahjong/guide.js'], title: '台灣麻將', icon: '中', color: '#1b7f5a', players: '2–4 人', desc: '台灣 16 張：吃碰槓胡、花牌、算台數', ready: true },
   { id: 'chinese-checkers', cat: '棋類', files: ['games/checkers/checkers.css', 'games/checkers/rules.js', 'games/checkers/game.js', 'games/checkers/guide.js'], title: '三色跳棋', icon: '✦', color: '#2a9d8f', players: '2–3 人', desc: '跳過彈珠連跳，先把對面的角填滿就贏', ready: true }
 ];
@@ -142,7 +143,7 @@ BG.fxOverlay = function (o) {
 };
 BG.handKey = function (tb, gid) { return (gid || '') + ':' + tb.seat + '|' + tb.round; };
 
-BG.cats = ['棋類', '撲克牌', '牌類', '麻將', '益智', '語文', '社會技巧/溝通訓練'];
+BG.cats = ['棋類', '撲克牌', '牌類', '麻將', '益智', '語文', '數學', '社會技巧/溝通訓練'];
 /* 只載入選到的遊戲檔案 */
 BG.load = function (id, cb) {
   var m = BG.meta(id); if (!m || !m.files) return cb(false);
